@@ -359,7 +359,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.2</span>
+    <span class="ver">v1.2.1</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -431,9 +431,9 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
       <option value="repeat">A3 장마다 구분 칸 넣기</option>
     </select></label>
     <label class="fname" for="dday">D-DAY 기준일 <input id="dday" type="date" title="넣으면 엑셀 공정표의 날짜 위에 D+1, D+2 … 줄이 생깁니다 (기준일 = D+1). 비워 두면 없음"></label>
-    <button class="ghost" type="button" id="openFile">저장한 파일 열기</button>
+    <button class="ghost" type="button" id="openFile" title="이 컴퓨터에 내려받아 둔 엑셀 공정표 파일(.xlsx)을 엽니다">PC 파일 열기</button>
     <button class="ghost" type="button" id="savePng">그림으로 저장 (.png)</button>
-    <button class="ghost strong" type="button" id="cloudBtn" hidden>클라우드 공정</button>
+    <button class="ghost strong" type="button" id="cloudBtn" hidden title="내 계정에 저장해 둔 공정을 열거나, 지금 공정을 저장합니다">클라우드에서 열기 · 저장</button>
     <input type="file" id="openInput" accept=".xlsx,.xlsm" hidden aria-label="저장한 파일">
     <span class="saved" id="saved"></span>
     <span class="saved" id="cloudState" hidden style="margin-left:0"></span>
@@ -491,7 +491,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 </dialog>
 <dialog id="cloudDlg">
   <div class="dlg">
-    <h3>클라우드 공정</h3>
+    <h3>클라우드에서 열기 · 저장</h3>
     <p>공정을 내 Claude 계정에 저장해 두고, 같은 계정으로 로그인한 다른 PC · 휴대폰에서 이 페이지를 열어 이어서 봅니다. 연결해 두면 고칠 때마다 자동으로 저장되고, 다른 기기에서 고친 내용도 바로 따라옵니다. 저장한 공정은 나만 볼 수 있습니다.</p>
     <p id="cloudNow"></p>
     <div class="acts" style="justify-content:flex-start;flex-wrap:wrap">
@@ -2642,7 +2642,7 @@ async function cloudPush() {
     cloud.last = sig; cloud.rev = body.updatedAt; store.set('cloudRev', cloud.rev);
     cloudStatus(`클라우드 저장됨 · ${hmNow()}`);
   } catch (e) {
-    cloudStatus(e && e.code === 'quota_exceeded' ? '클라우드 저장 공간이 가득 찼습니다. [클라우드 공정]에서 안 쓰는 공정을 지워 주세요.' : '클라우드에 저장하지 못했습니다. 다음에 고칠 때 다시 시도합니다.', true);
+    cloudStatus(e && e.code === 'quota_exceeded' ? '클라우드 저장 공간이 가득 찼습니다. [클라우드에서 열기 · 저장]에서 안 쓰는 공정을 지워 주세요.' : '클라우드에 저장하지 못했습니다. 다음에 고칠 때 다시 시도합니다.', true);
   }
   cloud.busy = false;
   if (cloud.dirty) cloudQueue();
@@ -2666,7 +2666,7 @@ function cloudLink(id) {
   cloud.id = id; store.set('cloudId', id); cloud.synced = false; cloud.last = null;
   if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
   clearTimeout(cloud.wait);
-  if (!id || !cloudOn()) { cloudStatus(cloudOn() ? '클라우드에 연결되지 않은 공정입니다 ([클라우드 공정]에서 저장)' : ''); return; }
+  if (!id || !cloudOn()) { cloudStatus(cloudOn() ? '클라우드에 연결되지 않은 공정입니다 ([클라우드에서 열기 · 저장]에서 저장)' : ''); return; }
   cloudStatus('클라우드 확인 중…');
   cloud.wait = setTimeout(() => { if (!cloud.synced) cloudStatus('클라우드에 아직 닿지 못했습니다. 연결되면 자동으로 맞춥니다.', true); }, 10000);
   cloud.unsub = cloudCol().doc(id).onSnapshot(snap => {
@@ -2781,7 +2781,7 @@ async function cloudBoot() {
     const list = q.docs.filter(x => { const d = x.data(); return d && d.kind === 'schedule'; });
     const blank = ['day', 'time'].every(k => state.tabs[k].sample || !state.tabs[k].rows.length);
     if (list.length && blank) { const d = list[0].data(); cloudApply(d, `클라우드에 저장된 「${d.name || '공정'}」 을 열었습니다.`); cloudLink(list[0].id); }
-    else cloudStatus(list.length ? `클라우드에 저장된 공정 ${list.length}개 — [클라우드 공정]에서 엽니다` : '클라우드에 연결되지 않은 공정입니다 ([클라우드 공정]에서 저장)');
+    else cloudStatus(list.length ? `클라우드에 저장된 공정 ${list.length}개 — [클라우드에서 열기 · 저장]에서 엽니다` : '클라우드에 연결되지 않은 공정입니다 ([클라우드에서 열기 · 저장]에서 저장)');
   } catch (e) { cloudStatus('클라우드를 확인하지 못했습니다.', true); }
 }
 

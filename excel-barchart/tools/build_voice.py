@@ -18,7 +18,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 SRC = os.path.join(ROOT, "voice", "app_src.html")
-OUT = os.path.join(ROOT, "download", "공정받아쓰기_v1.2_열너비_크리티컬패스.html")
+OUT = os.path.join(ROOT, "download", "공정받아쓰기_v1.2.1_단추이름정리.html")
 sys.path.insert(0, HERE)
 from build import XLSM_TIME  # noqa: E402  (최신 엑셀 바차트 양식의 경로)
 
