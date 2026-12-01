@@ -56,31 +56,31 @@
 body {
   background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 20px 40px;
+  padding-block: 8px 32px;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 /* 왼쪽 표 폭 = 열 너비의 합 (탭마다 시작·기간·종료 칸 너비가 달라 .wrap 에서 계산) */
 .wrap { --cellw: calc(var(--w-grip) + var(--w-lvl) + var(--w-trade) + var(--w-name) + var(--w-start) + var(--w-dur) + var(--w-end) + var(--w-act)); }
-.wrap { max-width: none; margin: 0 auto; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.wrap { max-width: none; margin: 0 auto; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-/* ── 머리 ── */
-.top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.top h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
-.top p { margin: 0; color: var(--ink-2); font-size: 13px; }
-.top .ver { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+/* ── 머리 : 마이크 · 제목 · 지금 상태 한 줄 (입력 칸은 마이크를 누르면 열림) ── */
+.top { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.top h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; flex: none; }
+.top .ver { font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex: none; }
+.top .ghost { flex: none; white-space: nowrap; }
 
 /* ── 말하기 ── */
 .say { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
-  padding: 14px 16px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  padding: 10px 12px; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 .say-row { display: flex; gap: 12px; align-items: center; }
-.mic { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--rule); background: var(--surface-2);
+.mic { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--rule); background: var(--surface-2);
   display: grid; place-items: center; position: relative; transition: background .2s, border-color .2s, transform .15s; }
 .mic:hover { border-color: var(--accent); }
 .mic:active { transform: scale(.96); }
-.mic svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mic svg { width: 18px; height: 18px; stroke: var(--ink); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mic[aria-pressed="true"] { background: var(--rec); border-color: var(--rec); }
 .mic[aria-pressed="true"] svg { stroke: #fff; }
 .mic[aria-pressed="true"]::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--rec);
@@ -90,12 +90,14 @@ button { cursor: pointer; }
 .say-box { flex: 1; min-width: 0; display: flex; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface);
   transition: border-color .15s, box-shadow .15s; }
 .say-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.say-box input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 14px; height: 54px; font-size: 16px; outline: none; }
+.say-box input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 14px; height: 44px; font-size: 16px; outline: none; }
 .say-box input::placeholder { color: var(--ink-3); }
 .say-box button { flex: none; border: 0; border-left: 1px solid var(--rule); background: transparent; padding: 0 18px; font-weight: 600;
   color: var(--accent); border-radius: 0 5px 5px 0; }
 .say-box button:hover { background: var(--accent-soft); }
-.live { min-height: 22px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+.live { flex: 1; min-width: 0; min-height: 22px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); overflow: hidden; white-space: nowrap; }
+.live #liveText { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.live .mode, .live .linkbtn { flex: none; }
 .live .eq { display: none; gap: 3px; align-items: flex-end; height: 14px; }
 .live.on .eq { display: inline-flex; }
 .live .eq i { width: 3px; background: var(--rec); border-radius: 1px; animation: eq 1s ease-in-out infinite; }
@@ -105,8 +107,7 @@ button { cursor: pointer; }
 .live b { color: var(--ink); font-weight: 600; }
 .live .warn { color: var(--rec); }
 .linkbtn { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-.say-foot { display: flex; gap: 8px 18px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2);
-  border-top: 1px solid var(--rule-2); padding-top: 10px; }
+.say-foot { display: flex; gap: 8px 18px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); }
 .say-foot .eg { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-width: 0; }
 .eg button { border: 1px solid var(--rule); background: var(--surface-2); border-radius: 4px; padding: 3px 9px; font-size: 12.5px; color: var(--ink); }
 .eg button:hover { border-color: var(--accent); color: var(--accent); }
@@ -118,7 +119,15 @@ button { cursor: pointer; }
 
 /* ── 공정 시트 ── */
 .sheet-card { background: var(--surface); border: 1.5px solid var(--ink); border-radius: 3px; overflow: hidden; }
-.sheet-bar { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1.5px solid var(--ink); flex-wrap: wrap; }
+.sheet-bar { display: flex; gap: 8px; align-items: center; padding: 6px 12px; border-bottom: 1.5px solid var(--ink); flex-wrap: wrap; }
+/* 공종 색 구분표 */
+.legend { display: flex; gap: 4px 14px; align-items: center; flex-wrap: wrap; padding: 5px 12px; border-bottom: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-2); background: var(--surface-2); }
+.legend b { font-weight: 600; color: var(--ink); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.legend i { width: 22px; height: 0; border-top: 3px solid var(--c); border-radius: 2px; position: relative; }
+.legend i::before, .legend i::after { content: ""; position: absolute; top: -6px; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--c); background: var(--surface); }
+.legend i::before { left: -4px; } .legend i::after { right: -4px; }
+.legend small { color: var(--ink-3); font-family: var(--mono); font-size: 10.5px; }
 .sheet-bar h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .sheet-bar .sum { color: var(--ink-2); font-size: 12.5px; }
 .sheet-bar .sp { margin-left: auto; }
@@ -126,15 +135,13 @@ button { cursor: pointer; }
 .seg button { border: 0; background: var(--surface); padding: 5px 10px; font-size: 12.5px; color: var(--ink-2); }
 .seg button + button { border-left: 1px solid var(--rule); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-.tabs { display: inline-flex; gap: 2px; align-self: stretch; margin: -10px 0 -10px -6px; }
-.tabs button { border: 0; background: none; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--ink-3); border-bottom: 3px solid transparent; border-top: 3px solid transparent; min-height: 46px; }
+.tabs { display: inline-flex; gap: 2px; align-self: stretch; margin: -6px 0 -6px -6px; }
+.tabs button { border: 0; background: none; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--ink-3); border-bottom: 3px solid transparent; border-top: 3px solid transparent; min-height: 40px; }
 .tabs button:hover { color: var(--ink); }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
 .sample { margin: 0; padding: 8px 14px; background: var(--accent-soft); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
 .sheet { overflow: auto; position: relative; -webkit-overflow-scrolling: touch; max-height: 70vh; }
-/* [표만 크게] : 제목과 말하기 칸을 접어 표를 창 가득 */
-.big .top, .big .say { display: none; }
 .grid { position: relative; width: max-content; min-width: 100%; }
 .cols { position: absolute; top: 0; bottom: 0; left: var(--cellw); pointer-events: none; }
 .cols i { position: absolute; top: 0; bottom: 0; width: var(--dw); background: var(--weekend); }
@@ -262,6 +269,7 @@ button { cursor: pointer; }
 .keep .fname input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .ghost.strong { border-color: var(--ink); font-weight: 600; }
 .keep .saved { margin-left: auto; font-size: 12.5px; color: var(--ink-3); }
+.keep select, .keep input[type="date"] { height: 32px; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface); padding: 0 6px; color: var(--ink); font-size: 13px; }
 .keep .saved.warn { color: var(--rec); }
 .keep-note { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--ink-3); }
 /* ── 엑셀로 ── */
@@ -313,7 +321,8 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
   :root { --w-lvl: 76px; --w-trade: 62px; --w-name: 160px; --w-start: 124px; }
   .cells { position: static; }
   .say-foot label { margin-left: 0; }
-  .top .ver { margin-left: 0; }
+  .top { flex-wrap: wrap; }
+  .live { flex-basis: 100%; order: 9; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -322,27 +331,26 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 
 <div class="wrap">
   <header class="top">
+    <button class="mic" id="mic" type="button" aria-pressed="false" aria-label="음성으로 입력" title="누르면 입력 칸이 열리고 듣기 시작합니다 / 다시 누르면 끝">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+    </button>
     <h1>공정 받아쓰기</h1>
-    <p>말하거나 적으면 작업 줄과 바차트 초안이 생깁니다. 다듬은 뒤 엑셀 바차트 파일의 작업입력에 붙여 넣으세요.</p>
-    <span class="ver">v0.9</span>
-  </header>
-
-  <section class="say" aria-label="말하기">
-    <div class="say-row">
-      <button class="mic" id="mic" type="button" aria-pressed="false" aria-label="음성으로 입력" title="눌러서 말하기 / 다시 누르면 끝">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
-      </button>
-      <form class="say-box" id="sayForm" autocomplete="off">
-        <input id="sayInput" type="text" placeholder="" aria-label="공정 문장">
-        <button type="submit" id="sayBtn">추가</button>
-      </form>
-    </div>
     <div class="live" id="live" aria-live="polite">
       <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="mode add" id="modeChip">새 작업 추가</span>
       <span id="liveText"></span>
       <button class="linkbtn" type="button" id="unsel" hidden>선택 해제</button>
     </div>
+    <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
+    <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
+    <span class="ver">v1.0</span>
+  </header>
+
+  <section class="say" id="sayPanel" aria-label="말하기" hidden>
+    <form class="say-box" id="sayForm" autocomplete="off">
+      <input id="sayInput" type="text" placeholder="" aria-label="공정 문장">
+      <button type="submit" id="sayBtn">추가</button>
+    </form>
     <div class="say-foot">
       <div class="eg" id="eg"></div>
       <label>월을 말하지 않으면 <input type="month" id="baseMonth" aria-label="기준 월"> 로 봅니다</label>
@@ -368,11 +376,11 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
         <button type="button" data-z="16">좁게</button><button type="button" data-z="26" aria-pressed="true">보통</button><button type="button" data-z="38">넓게</button>
       </div>
       <div class="seg" id="barMode" role="group" aria-label="바 색상">
-        <button type="button" data-m="ink" aria-pressed="true">검정</button><button type="button" data-m="trade">공종색</button>
+        <button type="button" data-m="ink">검정</button><button type="button" data-m="trade" aria-pressed="true">공종색</button>
       </div>
       <button class="ghost" type="button" id="undoBtn" disabled>되돌리기</button>
-      <button class="ghost" type="button" id="bigBtn" aria-pressed="false" title="제목과 말하기 칸을 접고 표를 창 가득 보기">표만 크게</button>
     </div>
+    <div class="legend" id="legend" hidden></div>
     <p class="sample" id="sample" hidden>아래는 <b>예시</b>입니다. 말하기 시작하면 예시 뒤에 붙습니다. <button class="ghost" type="button" id="clearSample">예시 지우고 시작</button></p>
     <div class="sheet" id="sheet">
       <div class="grid" id="grid">
@@ -399,13 +407,18 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
   </section>
 
   <section class="keep" aria-label="저장">
-    <label class="fname" for="fileName">초안 이름 <input id="fileName" type="text" value="공정초안" maxlength="40" spellcheck="false"></label>
-    <button class="ghost strong" type="button" id="saveFile">파일로 저장 (.xlsx)</button>
+    <label class="fname" for="fileName">공사명 <input id="fileName" type="text" value="공정초안" maxlength="40" spellcheck="false"></label>
+    <button class="ghost strong" type="button" id="saveFile">엑셀 공정표로 저장 (.xlsx)</button>
+    <label class="fname" for="printMode">인쇄 <select id="printMode">
+      <option value="tile">A3 이어 붙이기 (구분 칸은 첫 장만)</option>
+      <option value="repeat">A3 장마다 구분 칸 넣기</option>
+    </select></label>
+    <label class="fname" for="dday">D-DAY 기준일 <input id="dday" type="date" title="넣으면 엑셀 공정표의 날짜 위에 D+1, D+2 … 줄이 생깁니다 (기준일 = D+1). 비워 두면 없음"></label>
     <button class="ghost" type="button" id="openFile">저장한 파일 열기</button>
     <button class="ghost" type="button" id="savePng">그림으로 저장 (.png)</button>
     <input type="file" id="openInput" accept=".xlsx,.xlsm" hidden aria-label="저장한 파일">
     <span class="saved" id="saved"></span>
-    <p class="keep-note">파일 하나에 일 단위·시간 단위 초안이 함께 저장됩니다. 이 프로그램에서 다시 열 수 있고, 일 단위는 엑셀 바차트 파일의 메인 → [이전 파일에서 가져오기]로도 읽을 수 있습니다. 그림은 지금 보이는 탭의 초안을 그대로 담습니다.</p>
+    <p class="keep-note">저장한 엑셀 파일의 <b>[공정표]</b> 시트에 바차트가 그려져 있고, A3 가로로 인쇄하도록 맞춰져 있습니다 (날짜는 주 단위로 장이 나뉨). 같은 파일의 [작업입력] · [시간입력] 시트는 이 프로그램에서 다시 열 때와, 엑셀 바차트 양식의 메인 → [이전 파일에서 가져오기]에 쓰입니다. 그림은 지금 보이는 탭을 그대로 담습니다.</p>
   </section>
 
   <section class="out" aria-label="엑셀로 보내기">
@@ -419,6 +432,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
       <li><b>3</b><kbd>Ctrl</kbd>+<kbd>V</kbd> → <span id="st3">종료일과 간트가 자동으로 채워집니다</span></li>
       <li><b>4</b><span id="st4">붙인 줄 아래에 예전 줄이 남아 있으면 지우고 [바차트 생성]</span></li>
     </ol>
+    <p class="keep-note" id="xlsmNote" hidden style="flex-basis:100%;margin:0;font-size:12.5px;color:var(--ink-3)">엑셀 바차트 양식(매크로 파일)이 없으면 <button class="linkbtn" type="button" id="xlsmBtn2">여기서 최신 양식을 받으세요</button> — <span id="xlsmName"></span></p>
     <div class="tsv" id="tsvBox" hidden>
       <p style="margin:0 0 6px;color:var(--ink-2);font-size:13px">자동 복사가 막혀 있습니다. 아래 내용을 모두 선택해(Ctrl+A) 복사하세요.</p>
       <textarea id="tsv" readonly aria-label="엑셀에 붙여 넣을 내용"></textarea>
@@ -509,7 +523,7 @@ const newId = () => 'r' + (seq++) + Math.random().toString(36).slice(2, 6);
 const state = {
   tab: 'day',
   tabs: { day: { rows: [], sample: false }, time: { rows: [], sample: false } },
-  dw: 26, slotH: 2, barMode: 'ink', fold: { day: false, time: false },
+  dw: 26, slotH: 2, barMode: 'trade', fold: { day: false, time: false },
   terms: store.get('terms', DEFAULT_TERMS), fixes: store.get('fixes', {}), base: store.get('base', null)
 };
 Object.defineProperty(state, 'rows', { get() { return state.tabs[state.tab].rows; }, set(v) { state.tabs[state.tab].rows = v; } });
@@ -1151,7 +1165,7 @@ function handleSentence(alts, fromVoice) {
 
 /* ───────── 선택한 줄 · 칸 고치기 ───────── */
 const sel = { id: null, field: null };
-const IDLE = '마이크를 누르고 말하거나, 위 칸에 적고 Enter 를 누르면 새 작업이 추가됩니다. 줄을 먼저 누르면 그 줄을 고칩니다.';
+const IDLE = '마이크를 누르고 말하면 새 작업이 추가됩니다. 줄을 먼저 누르면 그 줄을 고칩니다. (적어서 넣으려면 [입력 칸])';
 function target() {
   if (!sel.id) return null;
   const i = rowIdx(sel.id);
@@ -1188,7 +1202,7 @@ function showMode() {
   } else if (!t.field) {
     chip.textContent = '고치기 · ' + short(t.r.name); chip.className = 'mode'; $('sayBtn').textContent = '고치기';
     inp.placeholder = M.phEdit;
-    if (!listening) say(`<b>「${esc(t.r.name)}」</b> 줄을 고칩니다. 마이크를 누르고 말하거나 위 칸에 적으세요 — ${M.editHint}`);
+    if (!listening) say(`<b>「${esc(t.r.name)}」</b> 줄을 고칩니다. 마이크를 누르고 말하세요 — ${M.editHint}`);
   } else {
     chip.textContent = short(t.r.name) + ' › ' + M.FIELD[t.field]; chip.className = 'mode'; $('sayBtn').textContent = '넣기';
     inp.placeholder = M.phField[t.field];
@@ -1367,7 +1381,7 @@ function applyField(tg, alts, fromVoice) {
 /* ───────── 음성 인식 ───────── */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, listening = false, startedAt = 0, quick = 0;
-const MIC_HELP = '이 화면에서는 마이크 버튼을 쓸 수 없습니다. 위 입력 칸을 누른 뒤 <b>Windows는 Win+H</b>, 휴대폰은 <b>자판의 마이크</b>로 말하면 그대로 받아 적습니다. 다 적히면 Enter.';
+const MIC_HELP = '이 화면에서는 마이크 버튼을 쓸 수 없습니다. 아래 입력 칸을 누른 뒤 <b>Windows는 Win+H</b>, 휴대폰은 <b>자판의 마이크</b>로 말하면 그대로 받아 적습니다. 다 적히면 Enter.';
 function micStop(msg) {
   listening = false; $('mic').setAttribute('aria-pressed', 'false');
   try { rec && rec.stop(); } catch (e) { /* 이미 멈춤 */ }
@@ -1406,7 +1420,23 @@ function micStart() {
       : `듣고 있습니다. <b>「${esc(tg.r.name)}」</b> 줄을 어떻게 고칠지 말해 주세요.`, true);
   } catch (e) { micStop(MIC_HELP); }
 }
-$('mic').addEventListener('click', () => listening ? micStop() : micStart());
+/* 입력 칸은 평소에 접어 두고 (공정표를 넓게), 마이크나 [입력 칸]을 누르면 열림 */
+function setTalk(on, focus) {
+  $('sayPanel').hidden = !on;
+  $('talkBtn').setAttribute('aria-expanded', on); $('talkBtn').textContent = on ? '입력 칸 접기' : '입력 칸';
+  fitSheet();
+  if (on && focus) $('sayInput').focus();
+}
+$('mic').addEventListener('click', () => {
+  if (listening) { micStop(); return; }
+  setTalk(true, !SR);
+  micStart();
+});
+$('talkBtn').addEventListener('click', () => {
+  const on = $('sayPanel').hidden;
+  if (!on && listening) micStop();
+  setTalk(on, true);
+});
 $('sayForm').addEventListener('submit', ev => {
   ev.preventDefault();
   setTimeout(() => { const v = $('sayInput').value.trim(); if (v) handleSentence([v], false); }, 0);   // 한글 조합이 끝난 뒤 읽기
@@ -1463,7 +1493,7 @@ function rowHtml(r, i) {
     <div class="cells">
       <button class="grip c-grip" type="button" aria-label="${esc(r.name)} 순서 바꾸기 (Alt+위·아래 화살표)"><svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/><circle cx="8" cy="14" r="1.5"/></svg></button>
       <span class="c-lvl"><select class="lvl" id="lv_${r.id}" aria-label="구분">${lv}</select></span>
-      <span class="c-trade"><select class="trade" id="tr_${r.id}" aria-label="공종">${tr}</select></span>
+      <span class="c-trade" style="box-shadow:${tradeMark(r.trade)}"><select class="trade" id="tr_${r.id}" aria-label="공종">${tr}</select></span>
       <span class="c-name"><input class="name" id="nm_${r.id}" value="${esc(r.name)}" title="${esc(r.name)}" aria-label="작업내용" spellcheck="false"></span>
       ${auto ? `<span class="c-start auto">${sp ? M.fmt(sp.a) + ' ~' : '아래 작업 범위'}</span><span class="c-dur auto">${sp ? M.durNum(sp.b - sp.a + M.inc) : ''}</span><span class="c-end auto">${sp ? M.fmt(sp.b) : '자동'}</span>`
         : `<span class="c-start">${M.startInput(r)}</span><span class="c-dur">${M.durInput(r)}</span>
@@ -1510,8 +1540,24 @@ function drawLinks() {
   });
   $('linkPath').setAttribute('d', d); $('linkDots').innerHTML = dots;
 }
+/* 공종 색 구분표 : 지금 탭에서 쓰인 공종만 */
+const tradeMark = t => (t && TRADES[t]) ? `inset 4px 0 0 ${TRADES[t]}` : '';
+function usedTrades() {
+  const n = {};
+  state.rows.forEach((r, i) => { if (r.lvl === 'cat' || r.s == null || !r.d || isAuto(i)) return; const t = effTrade(i); n[t] = (n[t] || 0) + 1; });
+  return Object.keys(TRADES).filter(t => n[t]).map(t => ({ t, n: n[t] }));
+}
+function drawLegend() {
+  const el = $('legend'), list = usedTrades().filter(x => x.t);
+  el.hidden = state.barMode !== 'trade' || !list.length;
+  if (el.hidden) return;
+  const none = usedTrades().find(x => !x.t);
+  el.innerHTML = '<b>공종 색</b>' + list.map(x => `<span><i style="--c:${TRADES[x.t]}"></i>${esc(x.t)}<small>${x.n}</small></span>`).join('')
+    + (none ? `<span><i style="--c:var(--bar)"></i>공종 없음<small>${none.n}</small></span>` : '');
+}
 function renderAll(flip, enterIds) {
   relink();
+  drawLegend();
   fitSheet();
   const box = $('rows'), old = {};
   if (flip) box.querySelectorAll('.row').forEach(el => { old[el.dataset.id] = el.getBoundingClientRect().top; });
@@ -1553,9 +1599,11 @@ function refreshBars() {
     if (cur && nx && tr.children.length === 1 && tmp.children.length === 1 && cur.dataset.rid === nx.dataset.rid && cur.className.split(' ')[0] === nx.className) {
       cur.style.cssText = nx.style.cssText; cur.querySelector('.lbl').innerHTML = nx.querySelector('.lbl').innerHTML;
     } else tr.innerHTML = tmp.innerHTML;
+    const tc = el.querySelector('.c-trade'); if (tc) tc.style.boxShadow = tradeMark(r.trade);
     const e = el.querySelector('.end'); if (e) e.textContent = r.s != null && r.d ? M.fmtW(M.endOf(r)) : '';
     const st = el.querySelector('.start'); if (st && r.s != null && document.activeElement !== st) st.value = M.startVal(r);
   });
+  drawLegend();
   applySel(); drawLinks();
 }
 
@@ -1759,12 +1807,6 @@ document.querySelector('.hrow').addEventListener('dblclick', ev => {
 });
 let rsT = 0;
 window.addEventListener('resize', () => { fitSheet(); clearTimeout(rsT); rsT = setTimeout(() => { if (!document.activeElement.closest('#rows')) renderAll(); }, 200); });
-$('bigBtn').addEventListener('click', () => {
-  const on = !document.querySelector('.wrap').classList.contains('big');
-  document.querySelector('.wrap').classList.toggle('big', on);
-  $('bigBtn').setAttribute('aria-pressed', on); $('bigBtn').textContent = on ? '입력 칸 보이기' : '표만 크게';
-  store.set('big', on); window.scrollTo(0, 0); renderAll();
-});
 let clearArmed = 0;
 $('clearAll').addEventListener('click', () => {
   if (!state.rows.length) return;
@@ -1802,7 +1844,7 @@ $('fold').addEventListener('click', ev => {
 });
 $('barMode').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
-  state.barMode = b.dataset.m; press($('barMode'), x => x === b); store.set('barMode', state.barMode); refreshBars();
+  state.barMode = b.dataset.m; press($('barMode'), x => x === b); store.set('barMode', state.barMode); refreshBars(); fitSheet();
 });
 $('baseMonth').addEventListener('change', () => store.set('base', $('baseMonth').value));
 
@@ -1970,86 +2012,340 @@ document.addEventListener('paste', ev => {
 /* ───────── 파일로 저장 · 그림으로 저장 ───────── */
 const stamp = () => { const t = new Date(); return `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}_${pad(t.getHours())}${pad(t.getMinutes())}`; };
 const baseName = () => ($('fileName').value.trim() || '공정초안').replace(/[\\/:*?"<>|]/g, '_');
-function download(blob, name) {
+function download(blob, name, more) {
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   let framed = true; try { framed = window.self !== window.top; } catch (e) { framed = true; }
   toast(framed ? `「${name}」 내려받기를 요청했습니다. 이 웹 화면에서 막혀 있으면, 내려받은 프로그램 파일(html)을 열어서 저장하세요.`
-    : `「${name}」 을 내려받았습니다. (브라우저의 다운로드 폴더)`);
+    : `「${name}」 을 내려받았습니다. (브라우저의 다운로드 폴더)` + (more ? ' · ' + more : ''));
 }
-/* 압축하지 않는 zip (xlsx 는 zip) */
+/* zip 만들기 (xlsx 는 zip). 브라우저가 지원하면 압축하고, 아니면 압축 없이 담음 */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-function zipStore(files) {
+async function zipFiles(files) {
   const te = new TextEncoder(), parts = [], cd = []; let off = 0;
   const t = new Date(), dosT = (t.getHours() << 11) | (t.getMinutes() << 5) | (t.getSeconds() >> 1), dosD = ((t.getFullYear() - 1980) << 9) | ((t.getMonth() + 1) << 5) | t.getDate();
-  files.forEach(f => {
-    const name = te.encode(f.name), data = te.encode(f.text), crc = crc32(data);
+  const can = typeof CompressionStream === 'function';
+  for (const f of files) {
+    const name = te.encode(f.name), raw = te.encode(f.text), crc = crc32(raw);
+    let data = raw, method = 0;
+    if (can && raw.length > 300) {
+      try { data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); method = 8; }
+      catch (e) { data = raw; method = 0; }
+    }
     const lh = new DataView(new ArrayBuffer(30));
-    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
-    lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
+    lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, raw.length, true);
     lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
     parts.push(new Uint8Array(lh.buffer), name, data);
     const ch = new DataView(new ArrayBuffer(46));
-    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
-    ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, method, true);
+    ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, raw.length, true);
     ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
     cd.push(new Uint8Array(ch.buffer), name);
     off += 30 + name.length + data.length;
-  });
+  }
   const cdSize = cd.reduce((n, x) => n + x.length, 0), end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
   return new Blob(parts.concat(cd, [new Uint8Array(end.buffer)]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
-/* 엑셀 파일 : [작업입력] (4행 머리글, 5행부터) + [시간입력] (14행 머리글, 15행부터) — 엑셀 바차트 파일과 같은 양식 */
-function buildXlsx() {
-  const x = v => String(v).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+/* ───────── 엑셀 공정표 저장 ─────────
+   [공정표] : 그려진 바차트 (엑셀 바차트 양식의 바차트_일 과 같은 모양, A3 가로 95% 인쇄 설정 — 칸 폭이 조금 달라도 한 장에 6주가 들어가도록 여유를 둠)
+   [작업입력] (4행 머리글, 5행부터) · [시간입력] (14행 머리글, 15행부터) : 다시 열기 · 엑셀 양식으로 가져오기용 */
+const colName = n => { let t = ''; while (n > 0) { t = String.fromCharCode(65 + (n - 1) % 26) + t; n = Math.floor((n - 1) / 26); } return t; };
+const xesc = v => String(v).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+/* 서식 모음 : 같은 서식은 한 번만 넣음.  첫 글꼴은 Calibri 11 (칸 폭을 픽셀로 맞추는 기준), 칸 글꼴은 맑은 고딕 */
+function styleBook() {
+  const fonts = ['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'];
+  const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+  const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
+  const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  const fmts = [], cache = {};
+  const put = (arr, v) => { let k = arr.indexOf(v); if (k < 0) k = arr.push(v) - 1; return k; };
+  const side = (tag, v) => v ? `<${tag} style="${v[0]}"><color rgb="FF${v[1]}"/></${tag}>` : `<${tag}/>`;
+  // o : { sz, b, i, color, fill, l, r, t, bo (테두리 = [모양, 색]), h, v, wrap, indent, shrink, nf }
+  function xf(o) {
+    const key = JSON.stringify(o); if (cache[key] != null) return cache[key];
+    const f = put(fonts, `<font>${o.b ? '<b/>' : ''}${o.i ? '<i/>' : ''}<sz val="${o.sz || 9}"/>${o.color ? `<color rgb="FF${o.color}"/>` : ''}<name val="맑은 고딕"/><family val="2"/></font>`);
+    const fl = o.fill ? put(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${o.fill}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+    const bd = put(borders, `<border>${side('left', o.l)}${side('right', o.r)}${side('top', o.t)}${side('bottom', o.bo)}<diagonal/></border>`);
+    const nf = o.nf ? 164 + put(fmts, o.nf) : 0;
+    const al = `<alignment${o.h ? ` horizontal="${o.h}"` : ''} vertical="${o.v || 'center'}"${o.wrap ? ' wrapText="1"' : ''}${o.indent ? ` indent="${o.indent}"` : ''}${o.shrink ? ' shrinkToFit="1"' : ''}/>`;
+    return (cache[key] = put(xfs, `<xf numFmtId="${nf}" fontId="${f}" fillId="${fl}" borderId="${bd}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"${nf ? ' applyNumberFormat="1"' : ''}>${al}</xf>`));
+  }
+  const xml = ns => `<styleSheet xmlns="${ns}">`
+    + (fmts.length ? `<numFmts count="${fmts.length}">${fmts.map((c, k) => `<numFmt numFmtId="${164 + k}" formatCode="${xesc(c).replace(/"/g, '&quot;')}"/>`).join('')}</numFmts>` : '')
+    + `<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders>`
+    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>`
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  return { xf, xml };
+}
+/* [공정표] 시트 (일 단위). 부르는 쪽에서 state.tab = 'day', M = DAYM 으로 맞춰 둠.
+   opt : { title, tile(이어 붙이기), dday(기준일 = D+1), fold(세부작업 접기) }.  작업이 없으면 null */
+function chartSheet(S, opt) {
+  const rows = state.rows;
+  let a = null, b = null;
+  rows.forEach((r, i) => { if (r.s != null && r.d && !isAuto(i)) { const e = r.s + r.d - 1; a = a == null ? r.s : Math.min(a, r.s); b = b == null ? e : Math.max(b, e); } });
+  if (a == null) return null;
+  // 월요일에 시작해 일요일에 끝나도록 (장이 주 단위로 나뉨)
+  const a0 = a - (fromDay(a).w + 6) % 7, b0 = b + (7 - fromDay(b).w) % 7, nd = b0 - a0 + 1;
+  const C0 = 5, colOf = day => C0 + day - a0, lastCol = C0 + nd - 1;
+  const PX = { A: 229, B: 64, C: 64, D: 43, day: 25 }, EMU = 9525, RAD = 50800, H_UP = 209550;   // 원 반지름 4pt, 윗줄 16.5pt
+  const K = '000000', GRID = 'BFBFBF', DARK = '808080', WK = 'FFF2CC', HL = 'BDD7EE', BAND = ['E2EFDA', 'D9E1F2'], SAT = '0070C0', SUN = 'FF0000', DET = '595959';
+  const med = ['medium', K], thin = ['thin', GRID], dot = ['dotted', GRID];
+  const days = [];
+  for (let k = 0; k < nd; k++) { const o = fromDay(a0 + k); days.push({ o, wk: o.w === 0 || o.w === 6, l: k === 0 ? med : (o.d === 1 ? ['thin', DARK] : dot), r: k === nd - 1 ? med : null }); }
+  // 날짜 칸 서식 : 왼쪽 세로선(날짜 점선 · 월 경계 실선) + 주말 바탕 + 덧붙일 것
+  const dayXf = (k, x) => {
+    const d = days[k], o = { sz: (x && x.sz) || 9 };
+    if (x && x.b) o.b = 1;
+    if (x && x.color) o.color = x.color;
+    if ((x && x.fill) || d.wk) o.fill = (x && x.fill) || WK;
+    o.l = d.l; if (d.r) o.r = d.r;
+    if (x && x.t) o.t = x.t;
+    if (x && x.bo) o.bo = x.bo;
+    if (x && x.h) o.h = x.h;
+    o.v = (x && x.v) || 'bottom';
+    if (x && x.indent) o.indent = x.indent;
+    if (x && x.shrink) o.shrink = 1;
+    return S.xf(o);
+  };
+  const cell = (c, n, v, st, num) => (v == null || v === '') ? `<c r="${colName(c)}${n}" s="${st}"/>`
+    : num ? `<c r="${colName(c)}${n}" s="${st}"><v>${v}</v></c>`
+    : `<c r="${colName(c)}${n}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+  const rowsX = [], merges = [], shapes = [], rbrk = [];
+  const addRow = (n, cells, ht, extra) => rowsX.push(`<row r="${n}" ht="${ht}" customHeight="1"${extra || ''}>${cells.sort((p, q) => p[0] - q[0]).map(x => x[1]).join('')}</row>`);
+  const merge = (c1, r1, c2, r2) => merges.push(`<mergeCell ref="${colName(c1)}${r1}:${colName(c2)}${r2}"/>`);
+  const clr = j => (state.barMode === 'trade' && TRADES[effTrade(j)]) ? TRADES[effTrade(j)].slice(1).toUpperCase() : K;
+
+  // 1~2행 : 제목, 기간 · 공종 색
+  const title = /공정표\s*$/.test(opt.title) ? opt.title : opt.title + ' 공정표';
+  addRow(1, [[1, cell(1, 1, title, S.xf({ sz: 16, b: 1 }))]], 28.5);
+  const info = [[1, cell(1, 2, `기간 : ${iso(a)} ~ ${iso(b)} (${b - a + 1}일)    작성 : ${iso(todayDay)}`, S.xf({ sz: 9, color: DARK }))]];
+  if (state.barMode === 'trade') {                          // 공종 색 구분표 : 색 칸 + 이름
+    let c = C0;
+    usedTrades().forEach(x => {
+      if (c + 4 > lastCol) return;
+      info.push([c, cell(c, 2, '', S.xf({ sz: 9, fill: x.t ? TRADES[x.t].slice(1).toUpperCase() : K }))]);
+      info.push([c + 1, cell(c + 1, 2, x.t || '공종 없음', S.xf({ sz: 9, h: 'left', indent: 1 }))]);
+      c += 5;
+    });
+  }
+  addRow(2, info, 15.75);
+
+  // 장 나누기 : 날짜는 주 단위로. 이어 붙이기 = 첫 장 6주, 다음 장부터 8주 (구분 칸 없이) / 장마다 구분 칸 = 6주씩
+  const pageK = new Set(), cbrk = [];
+  for (let cum = 42; cum < nd; cum += opt.tile ? 56 : 42) { pageK.add(cum); cbrk.push(C0 - 1 + cum); }
+
+  // 머리글 : (D-DAY) · 월 · 일 · 요일
+  let n = 3;
+  const hFirst = n, leftHead = (r, txt, top, bottom) => ['구    분', '시작일', '종료일', '기간'].map((t, k) => {
+    const o = { sz: 10, b: 1, fill: HL, l: k === 0 ? med : thin, h: 'center' };
+    if (top) o.t = med; if (bottom) o.bo = med;
+    return [k + 1, cell(k + 1, r, txt ? t : '', S.xf(o))];
+  });
+  if (opt.dday != null) {
+    const cs = [], o = { sz: 8, b: 1, fill: HL, l: med, t: med, bo: thin, h: 'right' };
+    cs.push([1, cell(1, n, `D-DAY (${md(opt.dday)} = D+1)`, S.xf(o))]);
+    for (let c = 2; c <= 4; c++) cs.push([c, cell(c, n, '', S.xf({ sz: 8, b: 1, fill: HL, t: med, bo: thin }))]);
+    merge(1, n, 4, n);
+    days.forEach((d, k) => {
+      const v = a0 + k - opt.dday, txt = v >= 0 ? 'D+' + (v + 1) : 'D' + v;
+      cs.push([C0 + k, cell(C0 + k, n, txt, dayXf(k, { sz: 6, t: med, bo: thin, h: 'center', v: 'center', shrink: 1, fill: v === 0 ? 'FFFF00' : null, b: v === 0 }))]);
+    });
+    addRow(n, cs, 11.25); n++;
+  }
+  const hM = n, hD = n + 1, hW = n + 2, topM = opt.dday == null;
+  const rm = leftHead(hM, true, topM, false), rd = leftHead(hD, false, false, false), rw = leftHead(hW, false, false, true);
+  for (let c = 1; c <= 4; c++) merge(c, hM, c, hW);
+  // 월 이름 : 같은 달끼리 병합. 장이 바뀌는 곳에서도 끊어 장마다 월 이름이 보이게 함
+  let g0 = 0, band = 0;
+  for (let k = 1; k <= nd; k++) {
+    const newMonth = k < nd && days[k].o.d === 1;
+    if (k < nd && !newMonth && !pageK.has(k)) continue;
+    const o = days[g0].o, len = k - g0, txt = len >= 4 ? `${o.y}년 ${o.m}월` : len >= 2 ? `${o.m}월` : String(o.m);
+    for (let q = g0; q < k; q++) {
+      const x = { sz: 9, b: 1, fill: BAND[band] };
+      if (q === g0) x.l = q === 0 ? med : (o.d === 1 ? ['thin', DARK] : dot);
+      if (q === nd - 1) x.r = med;
+      if (topM) x.t = med;
+      x.bo = thin; x.h = 'center';
+      rm.push([C0 + q, cell(C0 + q, hM, q === g0 ? txt : '', S.xf(x))]);
+    }
+    if (len > 1) merge(C0 + g0, hM, C0 + k - 1, hM);
+    g0 = k; if (newMonth) band = 1 - band;
+  }
+  days.forEach((d, k) => {
+    const color = d.o.w === 6 ? SAT : d.o.w === 0 ? SUN : null;
+    rd.push([C0 + k, cell(C0 + k, hD, d.o.d, dayXf(k, { color, bo: thin, h: 'center', v: 'center' }), true)]);
+    rw.push([C0 + k, cell(C0 + k, hW, WD[d.o.w], dayXf(k, { sz: 8, color, bo: med, h: 'center', v: 'center' }))]);
+  });
+  addRow(hM, rm, 15); addRow(hD, rd, 15); addRow(hW, rw, 13.5);
+  n = hW + 1;
+
+  // 본문
+  const DATE = 'yy\\-mm\\-dd', DUR = '0"일"';
+  const PAGE_H = 790, headH = (opt.dday != null ? 11.25 : 0) + 43.5;
+  let cap = PAGE_H - 44.25 - headH, acc = 0;
+  const lastIdx = rows.length - 1;
+  rows.forEach((r, i) => {
+    const auto = isAuto(i), sp = spanOf(i), isLast = i === lastIdx;
+    const s = auto ? (sp ? sp.a : null) : (r.s != null && r.d ? r.s : null), e = auto ? (sp ? sp.b : null) : (r.s != null && r.d ? r.s + r.d - 1 : null);
+    const hid = opt.fold && r.lvl === 'det', two = r.lvl !== 'cat', h = two ? 29.25 : 20.25;
+    if (!hid) { if (acc + h > cap) { rbrk.push(n - 1); acc = 0; cap = PAGE_H - headH; } acc += h; }
+    const extra = r.lvl === 'det' ? ` outlineLevel="1"${hid ? ' hidden="1"' : ''}` : '';
+    // 왼쪽 표
+    const left = (rn, first, bottom) => {
+      const base = { sz: r.lvl === 'det' ? 9 : 10 };
+      if (r.lvl === 'cat') base.b = 1;
+      if (r.lvl === 'det') base.color = DET;
+      const mk = (k, more) => { const o = Object.assign({}, base, { l: k === 0 ? med : thin }); if (first) o.t = thin; if (bottom) o.bo = med; return S.xf(Object.assign(o, more)); };
+      const lbl = (r.lvl === 'cat' ? '○ ' : r.lvl === 'item' ? '- ' : '· ') + r.name;
+      return [
+        [1, cell(1, rn, first ? lbl : '', mk(0, { h: 'left', wrap: 1, indent: r.lvl === 'cat' ? 0 : r.lvl === 'item' ? 1 : 3 }))],
+        [2, cell(2, rn, first && s != null ? s + 25569 : '', mk(1, { h: 'center', nf: DATE }), true)],
+        [3, cell(3, rn, first && e != null ? e + 25569 : '', mk(2, { h: 'center', nf: DATE }), true)],
+        [4, cell(4, rn, first && s != null ? e - s + 1 : '', mk(3, { h: 'center', nf: DUR }), true)]
+      ];
+    };
+    if (!two) {                                              // 대분류 : 한 줄, 바 없음
+      const cs = left(n, true, isLast);
+      days.forEach((d, k) => cs.push([C0 + k, cell(C0 + k, n, '', dayXf(k, { t: dot, bo: isLast ? med : null }))]));
+      addRow(n, cs, 20.25, extra); n++;
+      return;
+    }
+    // 작업항목 · 세부작업 : 두 줄 (윗줄 아래 테두리가 바, 그 위에 이름 / 아랫줄에 하단표기)
+    const bars = [];
+    if (!auto && s != null) bars.push({ s: r.s, d: r.d, name: r.name, low: r.low || '', c: clr(i) });
+    else if (r.lvl === 'item') foldBars(i).forEach(x => bars.push({ s: x.c.s, d: x.c.d, name: x.c.name, low: x.c.low || '', c: clr(x.j) }));
+    const line = {}, txt = {}, low = {};
+    bars.forEach(bar => {
+      for (let day = bar.s; day < bar.s + bar.d; day++) line[day - a0] = bar.c;
+      for (let day = bar.s; day < bar.s + bar.d; day++) if (txt[day - a0] == null) { txt[day - a0] = bar.name; break; }
+      if (bar.low && low[bar.s - a0] == null) low[bar.s - a0] = bar.low;
+      // 양 끝 원 : 날짜 칸 경계 × 윗줄 아래 경계에 걸침
+      [colOf(bar.s), colOf(bar.s + bar.d - 1) + 1].forEach(cb => {
+        const id = shapes.length + 2, w = cb - 1 === 4 ? PX.D : PX.day;
+        shapes.push(`<xdr:twoCellAnchor editAs="twoCell"><xdr:from><xdr:col>${cb - 2}</xdr:col><xdr:colOff>${w * EMU - RAD}</xdr:colOff><xdr:row>${n - 1}</xdr:row><xdr:rowOff>${H_UP - RAD}</xdr:rowOff></xdr:from>`
+          + `<xdr:to><xdr:col>${cb - 1}</xdr:col><xdr:colOff>${RAD}</xdr:colOff><xdr:row>${n}</xdr:row><xdr:rowOff>${RAD}</xdr:rowOff></xdr:to>`
+          + `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${id}" name="O${id}"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${RAD * 2}" cy="${RAD * 2}"/></a:xfrm><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>`
+          + `<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="15875"><a:solidFill><a:srgbClr val="${bar.c}"/></a:solidFill></a:ln></xdr:spPr></xdr:sp><xdr:clientData/></xdr:twoCellAnchor>`);
+      });
+    });
+    const up = left(n, true, false), dn = left(n + 1, false, isLast);
+    for (let c = 1; c <= 4; c++) merge(c, n, c, n + 1);
+    days.forEach((d, k) => {
+      const x = { t: dot };
+      if (line[k]) x.bo = ['medium', line[k]];
+      if (txt[k] != null) { x.h = 'left'; x.indent = 1; }
+      up.push([C0 + k, cell(C0 + k, n, txt[k] != null ? txt[k] : '', dayXf(k, x))]);
+      dn.push([C0 + k, cell(C0 + k, n + 1, low[k] != null ? low[k] : '', dayXf(k, { sz: 8, color: DARK, v: 'top', h: low[k] != null ? 'left' : null, indent: low[k] != null ? 1 : 0, bo: isLast ? med : null }))]);
+    });
+    addRow(n, up, 16.5, extra); addRow(n + 1, dn, 12.75, extra); n += 2;
+  });
+  const lastRow = n - 1;
+
+  const cols = [['A', 1], ['B', 2], ['C', 3], ['D', 4]].map(x => `<col min="${x[1]}" max="${x[1]}" width="${(PX[x[0]] / 7).toFixed(4)}" customWidth="1"/>`).join('')
+    + `<col min="${C0}" max="${lastCol}" width="${(PX.day / 7).toFixed(4)}" customWidth="1"/>`;
+  const foot = xesc(`&L&8 ${title.replace(/&/g, '&&')}&C&8 &P / &N&R&8 ${iso(todayDay)} 작성`);
+  const NSM = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RN = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const xml = `<worksheet xmlns="${NSM}" xmlns:r="${RN}"><sheetPr><outlinePr summaryBelow="0"/></sheetPr>`
+    + `<sheetViews><sheetView showGridLines="0" tabSelected="1" workbookViewId="0"><pane xSplit="4" ySplit="${hW}" topLeftCell="E${hW + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
+    + `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="1"/><cols>${cols}</cols><sheetData>${rowsX.join('')}</sheetData>`
+    + `<mergeCells count="${merges.length}">${merges.join('')}</mergeCells>`
+    + '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.5" header="0.2" footer="0.25"/>'
+    + '<pageSetup paperSize="8" scale="95" orientation="landscape" pageOrder="overThenDown"/>'
+    + `<headerFooter><oddFooter>${foot}</oddFooter></headerFooter>`
+    + (rbrk.length ? `<rowBreaks count="${rbrk.length}" manualBreakCount="${rbrk.length}">${rbrk.map(v => `<brk id="${v}" max="16383" man="1"/>`).join('')}</rowBreaks>` : '')
+    + (cbrk.length ? `<colBreaks count="${cbrk.length}" manualBreakCount="${cbrk.length}">${cbrk.map(v => `<brk id="${v}" max="1048575" man="1"/>`).join('')}</colBreaks>` : '')
+    + '<drawing r:id="rId1"/></worksheet>';
+  const drawing = '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' + shapes.join('') + '</xdr:wsDr>';
+  return { xml, drawing, area: `$A$1:$${colName(lastCol)}$${lastRow}`, titles: (opt.tile ? '' : `'공정표'!$A:$D,`) + `'공정표'!$${hFirst}:$${hW}`, pages: { wide: cbrk.length + 1, tall: rbrk.length + 1 }, shapes: shapes.length, days: nd, lastRow };
+}
+async function buildXlsx(opt) {
+  opt = Object.assign({ title: baseName(), tile: $('printMode').value !== 'repeat', dday: parseIso($('dday').value), fold: state.fold.day }, opt || {});
   const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-  const str = (ref, v, st) => v === '' ? '' : `<c r="${ref}" t="inlineStr"${st ? ` s="${st}"` : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
-  const num = (ref, v, st) => `<c r="${ref}"${st ? ` s="${st}"` : ''}><v>${v}</v></c>`;
-  const title = baseName() + ' (공정 받아쓰기에서 저장 · ' + iso(todayDay) + ')';
-  const hdr = (n, list) => `<row r="${n}">` + list.map((h, i) => str('ABCDEFGHI'[i] + n, h, 2)).join('') + '</row>';
+  const S = styleBook();
+  const stTxt = S.xf({ sz: 10 }), stDate = S.xf({ sz: 10, nf: 'yyyy\\-mm\\-dd' }), stHdr = S.xf({ sz: 10, b: 1, fill: 'BDD7EE' }), stTitle = S.xf({ sz: 13, b: 1 }),
+    stHm = S.xf({ sz: 10, nf: 'hh:mm' }), stMdhm = S.xf({ sz: 10, nf: 'm\\/d\\ hh:mm' });
+  const str = (ref, v, st) => v === '' ? '' : `<c r="${ref}" s="${st == null ? stTxt : st}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+  const num = (ref, v, st) => `<c r="${ref}" s="${st == null ? stTxt : st}"><v>${v}</v></c>`;
+  const title = opt.title + ' (공정 받아쓰기에서 저장 · ' + iso(todayDay) + ')';
+  const hdr = (n, list) => `<row r="${n}">` + list.map((h, i) => str('ABCDEFGHI'[i] + n, h, stHdr)).join('') + '</row>';
   const linkCell = (r, n, first) => { const k = r.after ? state.rows.findIndex(q => q.id === r.after) : -1; return k < 0 ? '' : str('Z' + n, (first + k) + ':' + (r.lag || 0)); };
   const cur = state.tab;
   // 일 단위
   state.tab = 'day'; M = DAYM;
-  let dayX = `<row r="1">${str('A1', title, 3)}</row>` + hdr(4, ['구분', '공종', '작업내용 (선 위)', '하단표기', '시작일', '기간', '종료일', '비고']);
+  const chart = chartSheet(S, opt);
+  let dayX = `<row r="1">${str('A1', title, stTitle)}</row>` + hdr(4, ['구분', '공종', '작업내용 (선 위)', '하단표기', '시작일', '기간', '종료일', '비고']);
   state.rows.forEach((r, i) => {
     const n = 5 + i, auto = isAuto(i);
     let c = str('A' + n, DAYM.LV[r.lvl]) + str('B' + n, r.trade) + str('C' + n, r.name) + str('D' + n, r.low || '');
-    if (!auto && r.s != null && r.d) c += num('E' + n, r.s + 25569, 1) + num('F' + n, r.d) + num('G' + n, r.s + r.d - 1 + 25569, 1);
+    if (!auto && r.s != null && r.d) c += num('E' + n, r.s + 25569, stDate) + num('F' + n, r.d) + num('G' + n, r.s + r.d - 1 + 25569, stDate);
     c += linkCell(r, n, 5);
     dayX += `<row r="${n}">${c}</row>`;
   });
   // 시간 단위
   state.tab = 'time'; M = TIMEM;
-  let timeX = `<row r="1">${str('A1', title, 3)}</row>` + hdr(14, ['구분', '공종', '작업내용 (선 위)', '하단표기', '시작일', '시작시각', '작업시간(h)', '일수(일)', '종료']);
+  let timeX = `<row r="1">${str('A1', title, stTitle)}</row>` + hdr(14, ['구분', '공종', '작업내용 (선 위)', '하단표기', '시작일', '시작시각', '작업시간(h)', '일수(일)', '종료']);
   state.rows.forEach((r, i) => {
     const n = 15 + i, auto = isAuto(i);
     let c = str('A' + n, TIMEM.LV[r.lvl]) + str('B' + n, r.trade) + str('C' + n, r.name) + str('D' + n, r.low || '');
-    if (!auto && r.s != null && r.d) c += num('E' + n, dayOf(r.s) + 25569, 1) + num('F' + n, ((r.s % 1440) / 1440).toFixed(8), 4) + num('G' + n, numTxt(r.d / 60)) + num('I' + n, ((r.s + r.d) / 1440 + 25569).toFixed(8), 5);
+    if (!auto && r.s != null && r.d) c += num('E' + n, dayOf(r.s) + 25569, stDate) + num('F' + n, ((r.s % 1440) / 1440).toFixed(8), stHm) + num('G' + n, numTxt(r.d / 60)) + num('I' + n, ((r.s + r.d) / 1440 + 25569).toFixed(8), stMdhm);
     c += linkCell(r, n, 15);
     timeX += `<row r="${n}">${c}</row>`;
   });
   state.tab = cur; M = cur === 'time' ? TIMEM : DAYM;
-  const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RN = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const NSM = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RN = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
   const WS = 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
   const cols = w => '<cols>' + w.map((v, i) => `<col min="${i + 1}" max="${i + 1}" width="${v}" customWidth="1"/>`).join('') + '</cols>';
-  return zipStore([
-    { name: '[Content_Types].xml', text: H + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${WS}"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${WS}"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>` },
+  // 시트 : (공정표) · 작업입력 · 시간입력
+  const sheets = [];
+  if (chart) sheets.push({ name: '공정표', xml: chart.xml });
+  sheets.push({ name: '작업입력', xml: `<worksheet xmlns="${NSM}">${cols([10, 8, 34, 12, 12, 6, 12, 12])}<sheetData>${dayX}</sheetData></worksheet>` });
+  sheets.push({ name: '시간입력', xml: `<worksheet xmlns="${NSM}">${cols([10, 8, 34, 12, 12, 9, 11, 8, 13])}<sheetData>${timeX}</sheetData></worksheet>` });
+  const files = [
+    { name: '[Content_Types].xml', text: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      + sheets.map((x, k) => `<Override PartName="/xl/worksheets/sheet${k + 1}.xml" ContentType="${WS}"/>`).join('')
+      + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+      + (chart ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '') + '</Types>' },
     { name: '_rels/.rels', text: H + `<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${RN}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
-    { name: 'xl/workbook.xml', text: H + `<workbook xmlns="${NS}" xmlns:r="${RN}"><sheets><sheet name="작업입력" sheetId="1" r:id="rId1"/><sheet name="시간입력" sheetId="2" r:id="rId2"/></sheets></workbook>` },
-    { name: 'xl/_rels/workbook.xml.rels', text: H + `<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${RN}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RN}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${RN}/styles" Target="styles.xml"/></Relationships>` },
-    { name: 'xl/styles.xml', text: H + `<styleSheet xmlns="${NS}"><numFmts count="3"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="hh:mm"/><numFmt numFmtId="166" formatCode="m\\/d\\ hh:mm"/></numFmts><fonts count="3"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="13"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFBDD7EE"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
-    { name: 'xl/worksheets/sheet1.xml', text: H + `<worksheet xmlns="${NS}">${cols([10, 8, 34, 12, 12, 6, 12, 12])}<sheetData>${dayX}</sheetData></worksheet>` },
-    { name: 'xl/worksheets/sheet2.xml', text: H + `<worksheet xmlns="${NS}">${cols([10, 8, 34, 12, 12, 9, 11, 8, 13])}<sheetData>${timeX}</sheetData></worksheet>` }
-  ]);
+    { name: 'xl/workbook.xml', text: H + `<workbook xmlns="${NSM}" xmlns:r="${RN}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>`
+      + sheets.map((x, k) => `<sheet name="${x.name}" sheetId="${k + 1}" r:id="rId${k + 1}"/>`).join('') + '</sheets>'
+      + (chart ? `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">'공정표'!${chart.area}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">${chart.titles}</definedName></definedNames>` : '') + '</workbook>' },
+    { name: 'xl/_rels/workbook.xml.rels', text: H + `<Relationships xmlns="${PR}">` + sheets.map((x, k) => `<Relationship Id="rId${k + 1}" Type="${RN}/worksheet" Target="worksheets/sheet${k + 1}.xml"/>`).join('')
+      + `<Relationship Id="rId${sheets.length + 1}" Type="${RN}/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'xl/styles.xml', text: H + S.xml(NSM) }
+  ];
+  sheets.forEach((x, k) => files.push({ name: `xl/worksheets/sheet${k + 1}.xml`, text: H + x.xml }));
+  if (chart) {
+    files.push({ name: 'xl/worksheets/_rels/sheet1.xml.rels', text: H + `<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${RN}/drawing" Target="../drawings/drawing1.xml"/></Relationships>` });
+    files.push({ name: 'xl/drawings/drawing1.xml', text: H + chart.drawing });
+  }
+  const blob = await zipFiles(files);
+  blob.chart = chart ? { pages: chart.pages, shapes: chart.shapes, days: chart.days, lastRow: chart.lastRow } : null;
+  return blob;
 }
 $('saveFile').addEventListener('click', () => {
   if (!state.tabs.day.rows.length && !state.tabs.time.rows.length) { toast('저장할 작업이 없습니다.'); return; }
-  download(buildXlsx(), `${baseName()}_${stamp()}.xlsx`);
+  buildXlsx().then(blob => {
+    const c = blob.chart;
+    download(blob, `${baseName()}_공정표_${stamp()}.xlsx`, c ? `[공정표] 시트 : A3 가로 ${c.pages.wide} × 세로 ${c.pages.tall}장` : '일 단위 작업이 없어 [공정표] 시트는 빠졌습니다');
+  }).catch(e => toast('엑셀 파일을 만들지 못했습니다. ' + (e && e.message ? e.message : '')));
 });
+$('printMode').addEventListener('change', () => store.set('print', $('printMode').value));
+$('dday').addEventListener('change', () => store.set('dday', $('dday').value));
+/* 최신 엑셀 바차트 양식 (매크로 파일) : 프로그램 파일 안에 넣어 둔 것을 내려받음 */
+const XLSM = window.__XLSM || null;
+function getXlsm() {
+  if (!XLSM) return;
+  const bin = atob(XLSM.b64), u8 = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+  download(new Blob([u8], { type: 'application/vnd.ms-excel.sheet.macroEnabled.12' }), XLSM.name, '받은 뒤 파일 오른쪽 클릭 → 속성 → [차단 해제]를 하고 여세요');
+}
+$('xlsmBtn').addEventListener('click', getXlsm);
+$('xlsmBtn2').addEventListener('click', getXlsm);
 $('openFile').addEventListener('click', () => $('openInput').click());
 $('openInput').addEventListener('change', () => { const f = $('openInput').files[0]; if (!f) return; openSaved(f); $('openInput').value = ''; });
 $('fileName').addEventListener('change', () => store.set('name', $('fileName').value));
@@ -2191,7 +2487,10 @@ $('fixes').addEventListener('click', ev => { const k = ev.target.dataset.k; if (
   $('baseMonth').value = state.base || (SEED && SEED.base) || `${t.y}-${pad(t.m)}`;
   $('fileName').value = store.get('name', (SEED && SEED.title) || '공정초안') || '공정초안';
   if (SEED) { $('seedReset').hidden = false; document.title = SEED.title + ' · 공정 받아쓰기'; }
-  state.dw = store.get('dw', 26); state.slotH = store.get('slotH', 2); state.barMode = store.get('barMode', 'ink');
+  $('printMode').value = store.get('print', 'tile') === 'repeat' ? 'repeat' : 'tile';
+  $('dday').value = store.get('dday', (SEED && SEED.dday) || '');
+  if (XLSM) { $('xlsmBtn').hidden = false; $('xlsmBtn').title = XLSM.name; $('xlsmNote').hidden = false; $('xlsmName').textContent = XLSM.name; }
+  state.dw = store.get('dw', 26); state.slotH = store.get('slotH', 2); state.barMode = store.get('barMode', 'trade');
   const cw = store.get('cw', null); if (cw) Object.keys(COLW).forEach(c => { if (cw[c]) setColW(c, cw[c]); });
   const f = store.get('fold2', null); if (f) state.fold = { day: !!f.day, time: !!f.time };
   press($('zoom'), x => +x.dataset.z === state.dw); press($('slot'), x => +x.dataset.h === state.slotH); press($('barMode'), x => x.dataset.m === state.barMode);
@@ -2204,12 +2503,11 @@ $('fixes').addEventListener('click', ev => { const k = ev.target.dataset.k; if (
     state.tab = k; M = k === 'time' ? TIMEM : DAYM;
     state.tabs[k] = { rows: M.sample(), sample: true };
   });
-  if (store.get('big', false)) { document.querySelector('.wrap').classList.add('big'); $('bigBtn').setAttribute('aria-pressed', 'true'); $('bigBtn').textContent = '입력 칸 보이기'; }
   setTab(store.get('tab', 'day') === 'time' ? 'time' : 'day');
   save();
-  if (!SR) { $('mic').disabled = true; $('mic').title = '이 브라우저는 음성 인식을 지원하지 않습니다'; say(MIC_HELP); }
+  if (!SR) $('mic').title = '이 브라우저는 음성 인식을 지원하지 않습니다. 누르면 입력 칸이 열립니다';
 })();
-window.__vs = { relink, setLink, parseText, parseTimeText, parseEdit, parseEditT, parseDur, parseDurT, state, toTsv, handleSentence, fixName, toDay, iso, mdhm, sel, tsvCells, buildXlsx, drawPng, setTab,
+window.__vs = { relink, setLink, parseText, parseTimeText, parseEdit, parseEditT, parseDur, parseDurT, state, toTsv, handleSentence, fixName, toDay, iso, mdhm, sel, tsvCells, buildXlsx, drawPng, setTab, setTalk, usedTrades,
   rowsFromCells: l => DAYM.fromCells(l), timeFromCells: l => TIMEM.fromCells(l) };
 })();
 </script>
