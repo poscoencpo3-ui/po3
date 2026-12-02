@@ -359,7 +359,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.3</span>
+    <span class="ver">v1.4</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -2293,7 +2293,7 @@ function chartSheet(S, opt) {
   // 1~2행 : 제목, 기간 · 공종 색
   const title = /공정표\s*$/.test(opt.title) ? opt.title : opt.title + ' 공정표';
   addRow(1, [[1, cell(1, 1, title, S.xf({ sz: 16, b: 1 }))]], 28.5);
-  const info = [[1, cell(1, 2, `기간 : ${iso(a)} ~ ${iso(b)} (${b - a + 1}일)    작성 : ${iso(todayDay)}`, S.xf({ sz: 9, color: DARK }))]];
+  const info = [[1, cell(1, 2, `${opt.rev ? opt.rev + '    ' : ''}기간 : ${iso(a)} ~ ${iso(b)} (${b - a + 1}일)    작성 : ${iso(todayDay)}`, S.xf({ sz: 9, color: DARK }))]];
   if (state.barMode === 'trade') {                          // 공종 색 구분표 : 색 칸 + 이름
     let c = C0;
     usedTrades().forEach(x => {
@@ -2441,7 +2441,7 @@ function chartSheet(S, opt) {
   return { xml, drawing, area: `$A$1:$${colName(lastCol)}$${lastRow}`, titles: (opt.tile ? '' : `'공정표'!$A:$D,`) + `'공정표'!$${hFirst}:$${hW}`, pages: { wide: cbrk.length + 1, tall: rbrk.length + 1 }, shapes: shapes.length, days: nd, lastRow };
 }
 async function buildXlsx(opt) {
-  opt = Object.assign({ title: baseName(), tile: $('printMode').value !== 'repeat', dday: parseIso($('dday').value), fold: state.fold.day, critOnly: state.critOnly }, opt || {});
+  opt = Object.assign({ title: baseName(), tile: $('printMode').value !== 'repeat', dday: parseIso($('dday').value), fold: state.fold.day, critOnly: state.critOnly, rev: revLabel() }, opt || {});
   const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const S = styleBook();
   const stTxt = S.xf({ sz: 10 }), stDate = S.xf({ sz: 10, nf: 'yyyy\\-mm\\-dd' }), stHdr = S.xf({ sz: 10, b: 1, fill: 'BDD7EE' }), stTitle = S.xf({ sz: 13, b: 1 }),
@@ -2508,7 +2508,8 @@ $('saveFile').addEventListener('click', () => {
   if (!state.tabs.day.rows.length && !state.tabs.time.rows.length) { toast('저장할 작업이 없습니다.'); return; }
   buildXlsx().then(blob => {
     const c = blob.chart;
-    download(blob, CL.dl ? `schedule_${stamp()}.xlsx` : `${baseName()}_공정표_${stamp()}.xlsx`, c ? `[공정표] 시트 : A3 가로 ${c.pages.wide} × 세로 ${c.pages.tall}장` : '일 단위 작업이 없어 [공정표] 시트는 빠졌습니다');
+    const rl = revLabel(), rv = rl ? rl.split(' ')[0] + (rl.indexOf('이후') > 0 ? 'mod' : '') : '';   // REV1 / REV1mod (저장 뒤 고친 것)
+    download(blob, CL.dl ? `schedule_${rv ? rv + '_' : ''}${stamp()}.xlsx` : `${baseName()}_공정표_${rv ? rv + '_' : ''}${stamp()}.xlsx`, c ? `[공정표] 시트 : A3 가로 ${c.pages.wide} × 세로 ${c.pages.tall}장` : '일 단위 작업이 없어 [공정표] 시트는 빠졌습니다');
   }).catch(e => toast('엑셀 파일을 만들지 못했습니다. ' + (e && e.message ? e.message : '')));
 });
 $('printMode').addEventListener('change', () => store.set('print', $('printMode').value));
@@ -2657,7 +2658,7 @@ $('savePng').addEventListener('click', () => {
      data/users/<내 id>/index/v/<id>     : 저장본 하나 (공정 전체)
      data/users/<내 id>/<id>             : v1.2 까지 자동으로 덮어쓰던 문서 → 목록에 저장본으로 넣어 줌 (old) */
 const DEVICE = (() => { let d = store.get('device', null); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); store.set('device', d); } return d; })();
-const cloud = { proj: store.get('cloudProj', null), base: store.get('cloudBase', null), baseSig: store.get('cloudBaseSig', null), baseAt: store.get('cloudBaseAt', 0), list: [], busy: false, newer: null, view: null };
+const cloud = { proj: store.get('cloudProj', null), base: store.get('cloudBase', null), baseSig: store.get('cloudBaseSig', null), baseAt: store.get('cloudBaseAt', 0), baseRev: store.get('cloudBaseRev', null), list: [], busy: false, newer: null, view: null };
 if (!cloud.proj) { const o = store.get('cloudId', null); if (o) { cloud.proj = o; cloud.base = o; cloud.baseAt = store.get('cloudRev', 0); } }   // v1.2 까지 연결해 쓰던 공정
 const cloudOn = () => !!(CL.db && CL.uid);
 const idxRef = () => CL.db.doc('data/users/' + CL.uid + '/index');
@@ -2671,16 +2672,23 @@ const hmNow = t => { t = t ? new Date(t) : new Date(); return `${pad(t.getHours(
 const dtTxt = t => { t = new Date(+t || 0); return `${t.getMonth() + 1}/${t.getDate()} ${hmNow(t)}`; };
 const newKey = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function cloudStatus(txt, warn) { const el = $('cloudState'); el.hidden = !cloudOn(); el.textContent = txt; el.classList.toggle('warn', !!warn); }
+/* REV 번호 : 공정마다 REV0 부터, 저장할 때마다 하나씩 올라감 */
+const hasRev = e => e && typeof e.rev === 'number';
+const revTxt = e => hasRev(e) ? 'REV' + e.rev : '';
+const nextRev = (list, proj) => list.reduce((m, e) => (e.proj === proj && hasRev(e)) ? Math.max(m, e.rev + 1) : m, 0);
+const baseRevTxt = () => typeof cloud.baseRev === 'number' ? 'REV' + cloud.baseRev + ' · ' : '';
 function setBase(e, sig) {
-  cloud.proj = e ? e.proj : null; cloud.base = e ? e.id : null; cloud.baseAt = e ? e.at : 0; cloud.baseSig = e ? sig : null; cloud.newer = null;
-  store.set('cloudProj', cloud.proj); store.set('cloudBase', cloud.base); store.set('cloudBaseAt', cloud.baseAt); store.set('cloudBaseSig', cloud.baseSig);
+  cloud.proj = e ? e.proj : null; cloud.base = e ? e.id : null; cloud.baseAt = e ? e.at : 0; cloud.baseSig = e ? sig : null; cloud.baseRev = hasRev(e) ? e.rev : null; cloud.newer = null;
+  store.set('cloudProj', cloud.proj); store.set('cloudBase', cloud.base); store.set('cloudBaseAt', cloud.baseAt); store.set('cloudBaseSig', cloud.baseSig); store.set('cloudBaseRev', cloud.baseRev);
 }
+/* 엑셀 공정표에 적을 REV : 화면이 저장본과 같으면 "REV1", 그 뒤로 고쳤으면 "REV1 이후 수정" */
+const revLabel = () => (typeof cloud.baseRev !== 'number' || !cloud.base) ? '' : 'REV' + cloud.baseRev + (cloudSig() === cloud.baseSig ? '' : ' 이후 수정');
 /* 고칠 때마다 불림 : 저장은 하지 않고, 마지막 저장본과 같은지만 알려 줌 */
 function cloudMark() {
   if (!cloudOn()) return;
-  if (cloud.newer) { cloudStatus(`클라우드에 더 새 저장본이 있습니다 (${dtTxt(cloud.newer.at)}) · 지금 화면에는 저장하지 않은 변경이 있습니다 — [저장 이력 · 열기]`, true); return; }
+  if (cloud.newer) { cloudStatus(`클라우드에 더 새 저장본이 있습니다 (${revTxt(cloud.newer) ? revTxt(cloud.newer) + ' · ' : ''}${dtTxt(cloud.newer.at)}) · 지금 화면에는 저장하지 않은 변경이 있습니다 — [저장 이력 · 열기]`, true); return; }
   if (!cloud.base) { cloudStatus(cloud.list.length ? `클라우드 저장본 ${cloud.list.length}개 — [저장 이력 · 열기]` : '아직 클라우드에 저장하지 않았습니다 — [클라우드에 저장]'); return; }
-  cloudStatus(cloudSig() === cloud.baseSig ? `클라우드 저장본과 같음 · ${dtTxt(cloud.baseAt)}` : `저장하지 않은 변경이 있습니다 (마지막 저장 ${dtTxt(cloud.baseAt)}) — [클라우드에 저장]`, cloudSig() !== cloud.baseSig);
+  cloudStatus(cloudSig() === cloud.baseSig ? `클라우드 저장본과 같음 · ${baseRevTxt()}${dtTxt(cloud.baseAt)}` : `저장하지 않은 변경이 있습니다 (마지막 저장 ${baseRevTxt()}${dtTxt(cloud.baseAt)}) — [클라우드에 저장]`, cloudSig() !== cloud.baseSig);
 }
 const cloudDirty = () => !!cloud.base && cloudSig() !== cloud.baseSig;
 /* 저장본 목록. 처음 한 번은 v1.2 까지의 문서를 목록에 넣어 줌 */
@@ -2702,18 +2710,19 @@ async function cloudSaveVersion(memo, asNew) {
   const tabs = cloneRows(realTabs()), n = tabs.day.rows.length + tabs.time.rows.length;
   if (!n) { toast('저장할 작업이 없습니다. (예시 줄은 저장하지 않습니다)'); return null; }
   const sig = cloudSig();
-  if (!asNew && cloud.base && sig === cloud.baseSig && !memo) { toast(`바뀐 내용이 없습니다. 마지막 저장본(${dtTxt(cloud.baseAt)})과 같습니다.`); return null; }
+  if (!asNew && cloud.base && sig === cloud.baseSig && !memo) { toast(`바뀐 내용이 없습니다. 마지막 저장본(${baseRevTxt()}${dtTxt(cloud.baseAt)})과 같습니다.`); return null; }
   const e = { id: newKey('v'), proj: (!asNew && cloud.proj) || newKey('p'), name: $('fileName').value.trim() || '공정초안', at: Date.now(), n, memo: String(memo || '').slice(0, 60) };
   const body = { kind: 'version', v: 2, proj: e.proj, name: e.name, at: e.at, n, memo: e.memo, dday: $('dday').value || '', device: DEVICE, tabs };
   if (JSON.stringify(body).length > 240000) { toast('공정이 너무 커서 클라우드에 저장하지 못했습니다. [엑셀 공정표로 저장]을 쓰세요.'); return null; }
   cloud.busy = true; cloudStatus('클라우드에 저장하는 중…');
   try {
-    await verRef(e).set(body);
     const list = await cloudIndex();                          // 다른 기기에서 그사이 저장한 것을 잃지 않게 다시 읽고 덧붙임
+    e.rev = body.rev = nextRev(list, e.proj);                 // 이 공정의 다음 REV 번호
+    await verRef(e).set(body);
     list.unshift(e);
     await idxRef().set({ kind: 'index', v: 2, migrated: true, list });
     cloud.list = list; setBase(e, sig); cloudMark();
-    toast(`클라우드에 저장했습니다 · ${dtTxt(e.at)} (이 공정의 저장본 ${list.filter(x => x.proj === e.proj).length}개)`);
+    toast(`REV${e.rev} 로 클라우드에 저장했습니다 · ${dtTxt(e.at)}`);
     cloud.busy = false; return e;
   } catch (err) {
     cloud.busy = false;
@@ -2745,8 +2754,9 @@ function cloudDraw() {
   $('cloudProj').innerHTML = projs.map(p => `<option value="${esc(p.proj)}"${p.proj === cloud.view ? ' selected' : ''}>${esc(p.name)}${p.proj === cloud.proj ? ' (지금 화면)' : ''}</option>`).join('');
   const list = cloud.list.filter(e => e.proj === cloud.view), dirty = cloudDirty();
   $('cloudCount').textContent = list.length ? `${list.length}개 · 위가 최신` : '';
-  $('cloudNow').textContent = !cloud.base ? '지금 화면의 공정은 아직 클라우드에 저장하지 않았습니다.' : dirty ? `지금 화면에는 마지막 저장(${dtTxt(cloud.baseAt)}) 뒤로 고친 내용이 있습니다.` : `지금 화면은 ${dtTxt(cloud.baseAt)} 저장본과 같습니다.`;
-  box.innerHTML = list.length ? list.map((e, k) => `<div class="${e.id === cloud.base ? 'cur' : ''}"><span>${dtTxt(e.at)}${k === 0 ? ' · 최신' : ''}${e.memo ? ' · ' + esc(e.memo) : ''}</span><small>${esc(e.name)} · ${+e.n || 0}줄</small>`
+  $('cloudNow').textContent = (!cloud.base ? '지금 화면의 공정은 아직 클라우드에 저장하지 않았습니다.' : dirty ? `지금 화면에는 마지막 저장(${baseRevTxt()}${dtTxt(cloud.baseAt)}) 뒤로 고친 내용이 있습니다.` : `지금 화면은 ${baseRevTxt()}${dtTxt(cloud.baseAt)} 저장본과 같습니다.`)
+    + (cloud.view ? ` 다음에 저장하면 REV${nextRev(cloud.list, cloud.proj || '')} 이 됩니다.` : '');
+  box.innerHTML = list.length ? list.map((e, k) => `<div class="${e.id === cloud.base ? 'cur' : ''}"><span>${hasRev(e) ? '<b>REV' + e.rev + '</b> · ' : ''}${dtTxt(e.at)}${k === 0 ? ' · 최신' : ''}${e.memo ? ' · ' + esc(e.memo) : ''}</span><small>${esc(e.name)} · ${+e.n || 0}줄</small>`
       + (e.id === cloud.base && !dirty ? '<small>지금 화면</small>' : `<button type="button" data-open="${esc(e.id)}">열기</button>`) + `<button type="button" data-del="${esc(e.id)}">지우기</button></div>`).join('')
     : '<div><span style="font-weight:400;color:var(--ink-3)">저장본이 없습니다.</span></div>';
 }
@@ -2768,7 +2778,7 @@ $('cloudList').addEventListener('click', async ev => {
   if (b.dataset.open) {
     if (cloudDirty() && !armed) { cloudArm = { key: 'o' + id, t: Date.now() }; b.textContent = '저장 안 한 변경이 있습니다 · 한 번 더 누르면 엽니다'; return; }
     cloudArm = { key: null, t: 0 };
-    try { await cloudOpen(e, `${dtTxt(e.at)} 저장본을 열었습니다. [되돌리기]로 방금 화면으로 돌아갈 수 있습니다.`); cloudMark(); $('cloudDlg').close(); }
+    try { await cloudOpen(e, `${revTxt(e) ? revTxt(e) + ' (' + dtTxt(e.at) + ')' : dtTxt(e.at) + ' 저장본'} 을 열었습니다. [되돌리기]로 방금 화면으로 돌아갈 수 있습니다.`); cloudMark(); $('cloudDlg').close(); }
     catch (err) { $('cloudMsg').textContent = '그 저장본을 열지 못했습니다.'; }
   } else {
     if (!armed) { cloudArm = { key: 'd' + id, t: Date.now() }; b.textContent = '한 번 더 누르면 지웁니다'; return; }
@@ -2823,7 +2833,8 @@ async function cloudBoot() {
     const latest = mine[0] || (!cloud.proj && blank ? list[0] : null);
     if (latest && latest.id !== cloud.base) {
       if (blank || !cloud.base || cloudSig() === cloud.baseSig) {
-        if (blank || cloud.base) await cloudOpen(latest, cloud.base ? `다른 기기에서 저장한 최신 저장본(${dtTxt(latest.at)})을 열었습니다.` : `클라우드의 최신 저장본(${dtTxt(latest.at)})을 열었습니다.`);
+        const lt = (revTxt(latest) ? revTxt(latest) + ' · ' : '') + dtTxt(latest.at);
+        if (blank || cloud.base) await cloudOpen(latest, cloud.base ? `새로 저장된 최신 저장본(${lt})을 열었습니다.` : `클라우드의 최신 저장본(${lt})을 열었습니다.`);
       } else cloud.newer = latest;
     }
     cloudMark();
