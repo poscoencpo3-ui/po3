@@ -269,6 +269,11 @@ button { cursor: pointer; }
 #markEd .mkrow .sp { flex: 1; }
 #markEd .mkrow button { border: 1px solid var(--rule); padding: 5px 10px; }
 #markEd #markWhen { font-size: 12px; color: var(--ink-2); }
+#markEd label, #markEd #markUnit { font-size: 12.5px; color: var(--ink-2); }
+#markEd #markDur { width: 64px; height: 32px; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface); padding: 0 6px; text-align: center; }
+.mk .mspan { display: inline-flex; align-items: center; flex: none; }
+.mk .mline { height: 3px; background: var(--mc, var(--rec)); flex: none; }
+.mk .dia.e { cursor: ew-resize; }
 .row { scroll-margin-top: calc(52px + var(--lh, 0px)); }
 .hasd .row { scroll-margin-top: calc(68px + var(--lh, 0px)); }
 /* 바 : 칸 아래 굵은 선 + 양 끝 원 (엑셀 바차트와 같은 모양) */
@@ -351,6 +356,10 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 #cloudList div button { margin-left: 0; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); border-radius: 5px; padding: 2px 9px; font-size: 12.5px; white-space: nowrap; }
 #cloudList div button:first-of-type { margin-left: auto; }
 #cloudList div.cur { box-shadow: inset 3px 0 0 var(--accent); }
+#cloudList div { align-items: flex-start; }
+#cloudList div span:first-child { white-space: normal; flex: 1; }
+#cloudList div em { display: block; font-style: normal; font-weight: 400; color: var(--ink-2); font-size: 12.5px; overflow-wrap: anywhere; }
+#saveDlg textarea { width: 100%; }
 .dlg .acts { display: flex; justify-content: flex-end; gap: 8px; }
 .dlg h4 { margin: 4px 0 0; font-size: 13.5px; }
 .dlg .pick { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -393,7 +402,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.6</span>
+    <span class="ver">v1.7</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -526,14 +535,23 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     <div class="acts"><button class="ghost" type="button" id="impClose">닫기</button><button class="primary" type="button" id="impGo" style="font-size:14px;padding:7px 16px">가져오기</button></div>
   </div>
 </dialog>
+<dialog id="saveDlg">
+  <form class="dlg" id="saveForm">
+    <h3 id="saveTitle">클라우드에 저장</h3>
+    <p id="saveInfo"></p>
+    <label for="saveWhy" style="font-size:13px;font-weight:600">변경 사유</label>
+    <textarea id="saveWhy" maxlength="200" rows="3" placeholder="무엇을 왜 바꿨는지 적어 주세요 · 예) 4/15 공정회의 반영 : 불기어 철거 2일 단축, 크레인 일정 조정" style="height:76px"></textarea>
+    <div class="msg" id="saveMsg" role="alert"></div>
+    <div class="acts"><button class="ghost" type="button" id="saveNoWhy">사유 없이 저장</button><button class="ghost" type="button" id="saveCancel">취소</button><button class="primary" type="submit" id="saveGo" style="font-size:14px;padding:7px 16px">저장</button></div>
+  </form>
+</dialog>
 <dialog id="cloudDlg">
   <div class="dlg">
     <h3>클라우드 저장 이력</h3>
-    <p>[클라우드에 저장]을 누를 때마다 그때의 공정이 <b>저장본</b>으로 하나씩 쌓입니다. 앞서 저장한 것은 바뀌지 않으므로 언제든 골라서 그때로 돌아갈 수 있습니다. 다른 PC · 휴대폰에서 이 페이지를 열면 가장 최근 저장본이 열립니다. 저장본은 나만 볼 수 있습니다.</p>
+    <p>[클라우드에 저장]을 누르고 <b>변경 사유</b>를 적으면 그때의 공정이 <b>저장본(REV)</b>으로 하나씩 쌓입니다. 앞서 저장한 것은 바뀌지 않으므로 언제든 골라서 그때로 돌아갈 수 있습니다. 다른 PC · 휴대폰에서 이 페이지를 열면 가장 최근 저장본이 열립니다. 저장본은 나만 볼 수 있습니다.</p>
     <p id="cloudNow"></p>
     <div class="pick">
-      <input type="text" id="cloudMemo" maxlength="60" placeholder="메모 (선택) · 예) 4/15 회의 반영" aria-label="저장본 메모" style="flex:1;min-width:160px;height:34px;border:1px solid var(--rule);border-radius:5px;background:var(--surface);padding:0 9px">
-      <button class="primary" type="button" id="cloudSaveNew" style="font-size:14px;padding:7px 16px">지금 공정 저장</button>
+      <button class="primary" type="button" id="cloudSaveNew" style="font-size:14px;padding:7px 16px">지금 공정 저장…</button>
     </div>
     <div class="pick" id="cloudProjBox" hidden><label for="cloudProj" style="font-size:13px;color:var(--ink-2)">공정</label>
       <select id="cloudProj" style="height:32px;border:1px solid var(--rule);border-radius:5px;background:var(--surface);padding:0 6px;max-width:100%"></select></div>
@@ -556,7 +574,8 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 </div>
 <div class="menu" id="markEd" hidden>
   <input type="text" id="markTxt" maxlength="60" placeholder="일정 · 메모 (예: 기자재 입고)" aria-label="일정 · 메모">
-  <div class="mkrow"><input type="date" id="markDay" aria-label="날짜"><span id="markWhen" class="num"></span><span class="sp"></span><button type="button" id="markDel" class="danger">지우기</button><button type="button" id="markOk">확인</button></div>
+  <div class="mkrow"><input type="date" id="markDay" aria-label="날짜"><span id="markWhen" class="num"></span></div>
+  <div class="mkrow"><label for="markDur">기간</label><input type="number" id="markDur" min="0" step="1" aria-label="기간"><span id="markUnit">일</span><span class="sp"></span><button type="button" id="markDel" class="danger">지우기</button><button type="button" id="markOk">확인</button></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -1546,7 +1565,7 @@ const px = v => (v - range.a) * M.ppu();
 /* 일정 · 메모 표시의 가장 이른 · 늦은 때 (작업 범위에서 너무 먼 것은 범위를 늘리지 않음) */
 function markSpan(k, a, b) {
   const far = k === 'time' ? 30 * 1440 : 370; let lo = null, hi = null;
-  lanesOf(k).forEach(l => l.marks.forEach(m => { if (m.s < a - far || m.s > b + far) return; lo = lo == null ? m.s : Math.min(lo, m.s); hi = hi == null ? m.s : Math.max(hi, m.s); }));
+  lanesOf(k).forEach(l => l.marks.forEach(m => { if (m.s < a - far || m.s > b + far) return; const e = markEnd(m, k); lo = lo == null ? m.s : Math.min(lo, m.s); hi = hi == null ? e : Math.max(hi, e); }));
   return lo == null ? null : { lo, hi };
 }
 function rangeWithMarks() {                               // 작업 범위 + 일정 · 메모 표시가 있는 날짜까지
@@ -1779,6 +1798,10 @@ function refreshBars() {
 /* ───────── 일정 · 메모 줄 ─────────
    줄(lane) = { id, name, marks: [{ id, s, text }] } — 탭마다 따로. s 는 그 탭의 단위 (일 단위 : 날짜 번호 / 시간 단위 : 분) */
 const LCLR = ['#cf3d2e', '#1b5ec2', '#1c8650', '#b3860e', '#8a4fc0', '#e07b2c'];
+/* 표시의 기간 : 일 단위는 d 일 (2 이상이면 기간), 시간 단위는 d 분 (0 보다 크면 기간).  markEnd = 끝 마름모가 놓일 때 */
+const markHas = (m, k) => (k || state.tab) === 'day' ? m.d > 1 : m.d > 0;
+const markEnd = (m, k) => !markHas(m, k) ? m.s : (k || state.tab) === 'day' ? m.s + m.d - 1 : m.s + m.d;
+const markTxtOf = m => !markHas(m) ? M.fmt(m.s) : M.key === 'day' ? `${M.fmt(m.s)}~${M.fmt(markEnd(m))} (${m.d}일)` : `${mdhm(m.s)}~${mdhm(markEnd(m))}`;
 function lanesOf(k) { const t = state.tabs[k || state.tab]; if (!Array.isArray(t.lanes)) t.lanes = []; return t.lanes; }
 const markX = v => px(v) + (M.key === 'day' ? state.dw / 2 : 0);          // 일 단위 : 그 날짜 칸의 가운데
 function drawLanes() {
@@ -1789,8 +1812,10 @@ function drawLanes() {
     return `<div class="lrow" data-lid="${ln.id}" style="--mc:${LCLR[k % LCLR.length]}">
       <div class="cells lcells"><span class="ldia"><i class="dia"></i></span><input class="lname" value="${esc(ln.name)}" aria-label="일정 줄 이름" spellcheck="false" maxlength="30"><button class="ldel" type="button" title="이 일정 줄 지우기" aria-label="${esc(ln.name)} 줄 지우기">×</button></div>
       <div class="track ltrack" style="width:${W}px">${ms.map((m, j) => {
-        const nx = ms[j + 1], lim = nx ? Math.max(0, markX(nx.s) - markX(m.s) - 24) : 0;
-        return `<div class="mk" data-mid="${m.id}" style="left:${markX(m.s)}px" title="${esc(M.fmt(m.s) + '  ' + m.text)}"><i class="dia"></i><span class="mtxt"${nx ? ` style="max-width:${lim}px"` : ''}>${esc(m.text)}</span></div>`;
+        const nx = ms[j + 1], w = markX(markEnd(m)) - markX(m.s), lim = nx ? Math.max(0, markX(nx.s) - markX(markEnd(m)) - 24) : 0;
+        return `<div class="mk" data-mid="${m.id}" style="left:${markX(m.s)}px" title="${esc(markTxtOf(m) + '  ' + m.text)}"><span class="mspan"><i class="dia"></i>`
+          + (markHas(m) ? `<i class="mline" style="width:${Math.max(0, w - 10)}px"></i><i class="dia e" title="끌어서 기간 조절"></i>` : '')
+          + `</span><span class="mtxt"${nx ? ` style="max-width:${lim}px"` : ''}>${esc(m.text)}</span></div>`;
       }).join('')}</div></div>`;
   }).join('');
   document.querySelector('.wrap').style.setProperty('--lh', (lanes.length ? box.offsetHeight : 0) + 'px');
@@ -1823,7 +1848,9 @@ function openMarkEd(ln, m, fresh) {
   markCur = { ln, m, fresh };
   const ed = $('markEd'), r = el.getBoundingClientRect(), day = M.key === 'day';
   $('markTxt').value = m.text; $('markDay').hidden = !day; if (day) $('markDay').value = iso(m.s);
-  $('markWhen').textContent = day ? '' : mdhm(m.s) + ' (끌어서 옮김)';
+  $('markWhen').textContent = day ? '부터' : mdhm(m.s) + ' 부터 (끌어서 옮김)';
+  $('markDur').step = day ? 1 : 0.5; $('markDur').value = day ? (m.d > 1 ? m.d : 1) : (m.d > 0 ? numTxt(m.d / 60) : 0);
+  $('markUnit').textContent = day ? '일 (1 = 하루, 마름모 하나)' : '시간 (0 = 그 시각만)';
   ed.hidden = false;
   ed.style.left = Math.max(4, Math.min(r.left - 12, window.innerWidth - ed.offsetWidth - 6)) + 'px';
   ed.style.top = Math.max(4, Math.min(r.bottom + 2, window.innerHeight - ed.offsetHeight - 6)) + 'px';
@@ -1834,9 +1861,11 @@ function closeMarkEd(commit, quiet) {
   if (!markCur) return;
   const { ln, m, fresh } = markCur; markCur = null;
   if (commit) {
-    const t = $('markTxt').value.trim(), d = M.key === 'day' ? parseIso($('markDay').value) : null;
-    if (!fresh && (t !== m.text || (d != null && d !== m.s))) pushUndo();
+    const t = $('markTxt').value.trim(), d = M.key === 'day' ? parseIso($('markDay').value) : null, dv = parseFloat($('markDur').value);
+    const nd = M.key === 'day' ? (dv >= 2 ? Math.min(Math.round(dv), 3650) : 0) : (dv > 0 ? Math.min(Math.round(dv * 60), 60 * 24 * 60) : 0);
+    if (!fresh && (t !== m.text || (d != null && d !== m.s) || nd !== (markHas(m) ? m.d : 0))) pushUndo();
     m.text = t; if (d != null) m.s = d;
+    if (nd) m.d = nd; else delete m.d;
   }
   if (!m.text) { const k = ln.marks.indexOf(m); if (k >= 0) ln.marks.splice(k, 1); }      // 글이 없는 표시는 남기지 않음
   if (!quiet) { renderAll(); save(); }
@@ -1866,18 +1895,20 @@ $('lanes').addEventListener('pointerdown', ev => {
     return;
   }
   const m = ln.marks.find(q => q.id === mkEl.dataset.mid); if (!m) return;
-  const x0 = ev.clientX, s0 = m.s; let moved = false;
+  const x0 = ev.clientX, s0 = m.s, d0 = m.d || 0, grow = !!ev.target.closest('.dia.e'), day = M.key === 'day'; let moved = false;   // 끝 마름모를 끌면 기간 조절
   mkEl.setPointerCapture(ev.pointerId);
   const move = mv => {
     const dx = mv.clientX - x0;
     if (!moved && Math.abs(dx) < 4) return;
     if (!moved) { moved = true; pushUndo(); mkEl.classList.add('live'); }
-    m.s = M.key === 'day' ? s0 + Math.round(dx / state.dw) : s0 + Math.round(dx / M.ppu() / M.snap()) * M.snap();
-    mkEl.style.left = markX(m.s) + 'px'; mkEl.title = M.fmt(m.s) + '  ' + m.text;
+    const st = day ? Math.round(dx / state.dw) : Math.round(dx / M.ppu() / M.snap()) * M.snap();
+    if (grow) { const nd = d0 + st; if (day ? nd >= 2 : nd > 0) m.d = nd; else delete m.d; const ln2 = mkEl.querySelector('.mline'); if (ln2) ln2.style.width = Math.max(0, markX(markEnd(m)) - markX(m.s) - 10) + 'px'; }
+    else { m.s = s0 + st; mkEl.style.left = markX(m.s) + 'px'; }
+    mkEl.title = markTxtOf(m) + '  ' + m.text;
   };
   const up = () => {
     mkEl.removeEventListener('pointermove', move); mkEl.removeEventListener('pointerup', up); mkEl.removeEventListener('pointercancel', up);
-    if (moved) { renderAll(); save(); toast(`「${m.text}」 → ${M.fmt(m.s)}`); } else openMarkEd(ln, m, false);
+    if (moved) { renderAll(); save(); toast(`「${m.text}」 → ${markTxtOf(m)}`); } else openMarkEd(ln, m, false);
   };
   mkEl.addEventListener('pointermove', move); mkEl.addEventListener('pointerup', up); mkEl.addEventListener('pointercancel', up);
 });
@@ -2318,7 +2349,9 @@ async function openSaved(file) {                          // 저장한 파일 : 
       const k = String(c[0] || '').trim() === '시간' ? 'time' : 'day', nm = String(c[1] || '').trim(); if (!nm) return;
       let ln = L[k].find(x => x.name === nm); if (!ln) { ln = { id: newId(), name: nm, marks: [] }; L[k].push(ln); }
       const day = cellDay(c[2]), tx = String(c[4] || '').trim(); if (day == null || !tx) return;
-      ln.marks.push({ id: newId(), s: k === 'time' ? day * 1440 + (cellTime(c[3]) || 0) : day, text: tx });
+      const mk = { id: newId(), s: k === 'time' ? day * 1440 + (cellTime(c[3]) || 0) : day, text: tx }, dv = parseFloat(c[5]);
+      if (k === 'day' ? dv >= 2 : dv > 0) mk.d = k === 'day' ? Math.round(dv) : Math.round(dv * 60);      // 기간 (일 · 시간)
+      ln.marks.push(mk);
     });
     if (nd) state.tabs.day = { rows: nd, sample: false, lanes: L.day };
     if (nt) state.tabs.time = { rows: nt, sample: false, lanes: L.time };
@@ -2477,7 +2510,7 @@ function chartSheet(S, opt) {
   // 1~2행 : 제목, 기간 · 공종 색
   const title = /공정표\s*$/.test(opt.title) ? opt.title : opt.title + ' 공정표';
   addRow(1, [[1, cell(1, 1, title, S.xf({ sz: 16, b: 1 }))]], 28.5);
-  const info = [[1, cell(1, 2, `${opt.rev ? opt.rev + '    ' : ''}기간 : ${iso(aTask)} ~ ${iso(bTask)} (${bTask - aTask + 1}일)${opt.dday != null ? '    D-DAY : ' + md(opt.dday) + ' = D+1' : ''}    작성 : ${iso(todayDay)}`, S.xf({ sz: 9, color: DARK }))]];
+  const info = [[1, cell(1, 2, `${opt.rev ? opt.rev + (opt.why ? ' (' + opt.why + ')' : '') + '    ' : ''}기간 : ${iso(aTask)} ~ ${iso(bTask)} (${bTask - aTask + 1}일)${opt.dday != null ? '    D-DAY : ' + md(opt.dday) + ' = D+1' : ''}    작성 : ${iso(todayDay)}`, S.xf({ sz: 9, color: DARK }))]];
   if (state.barMode === 'trade') {                          // 공종 색 구분표 : 색 칸 + 이름
     let c = C0;
     usedTrades().forEach(x => {
@@ -2542,12 +2575,17 @@ function chartSheet(S, opt) {
   // 일정 · 메모 줄 : 그 날짜 칸에 ◆ 와 글
   let tLast = hLast;
   lanes.forEach((ln, li) => {
-    const color = LCLR[li % LCLR.length].slice(1).toUpperCase(), last = li === lanes.length - 1, at = {};
-    ln.marks.slice().sort((p, q) => p.s - q.s).forEach(m => { const k = m.s - a0; if (k >= 0 && k < nd) at[k] = (at[k] ? at[k] + ' / ' : '◆ ') + m.text; });
+    const color = LCLR[li % LCLR.length].slice(1).toUpperCase(), last = li === lanes.length - 1, at = {}, band = {};
+    const tint = color.match(/../g).map(h => Math.round(255 - (255 - parseInt(h, 16)) * 0.22).toString(16).padStart(2, '0')).join('').toUpperCase();   // 줄 색을 옅게
+    ln.marks.slice().sort((p, q) => p.s - q.s).forEach(m => {
+      const k = m.s - a0, span = markHas(m, 'day');
+      if (k >= 0 && k < nd) at[k] = (at[k] ? at[k] + ' / ' : '◆ ') + m.text + (span ? ` (${md(m.s)}~${md(markEnd(m, 'day'))})` : '');
+      if (span) for (let q = Math.max(0, k); q <= Math.min(nd - 1, k + m.d - 1); q++) band[q] = 1;
+    });
     const cs = [];
     for (let c = 1; c <= 4; c++) { const o = { sz: 9, b: 1, fill: 'F2F2F2', l: c === 1 ? med : null, h: 'left', indent: 1 }; if (!o.l) delete o.l; if (last) o.bo = med; else o.bo = thin; cs.push([c, cell(c, n, c === 1 ? ln.name : '', S.xf(o))]); }
     merge(1, n, 4, n);
-    days.forEach((d, k) => cs.push([C0 + k, cell(C0 + k, n, at[k] || '', dayXf(k, { sz: 8, b: 1, color, bo: last ? med : thin, h: at[k] ? 'left' : null, v: 'center' }))]));
+    days.forEach((d, k) => cs.push([C0 + k, cell(C0 + k, n, at[k] || '', dayXf(k, { sz: 8, b: 1, color, bo: last ? med : thin, h: at[k] ? 'left' : null, v: 'center', fill: band[k] ? tint : null }))]));
     addRow(n, cs, 15.75); tLast = n; n++;
   });
 
@@ -2634,7 +2672,7 @@ function chartSheet(S, opt) {
   return { xml, drawing, area: `$A$1:$${colName(lastCol)}$${lastRow}`, titles: (opt.tile ? '' : `'공정표'!$A:$D,`) + `'공정표'!$${hFirst}:$${tLast}`, pages: { wide: cbrk.length + 1, tall: rbrk.length + 1 }, shapes: shapes.length, days: nd, lastRow };
 }
 async function buildXlsx(opt) {
-  opt = Object.assign({ title: baseName(), tile: $('printMode').value !== 'repeat', dday: parseIso($('dday').value), fold: state.fold.day, critOnly: state.critOnly, rev: revLabel() }, opt || {});
+  opt = Object.assign({ title: baseName(), tile: $('printMode').value !== 'repeat', dday: parseIso($('dday').value), fold: state.fold.day, critOnly: state.critOnly, rev: revLabel(), why: baseMemo() }, opt || {});
   const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const S = styleBook();
   const stTxt = S.xf({ sz: 10 }), stDate = S.xf({ sz: 10, nf: 'yyyy\\-mm\\-dd' }), stHdr = S.xf({ sz: 10, b: 1, fill: 'BDD7EE' }), stTitle = S.xf({ sz: 13, b: 1 }),
@@ -2668,16 +2706,23 @@ async function buildXlsx(opt) {
   });
   state.tab = cur; M = cur === 'time' ? TIMEM : DAYM;
   // 일정 · 메모 줄 (두 탭) : 다시 열 때 쓰는 시트
-  let memoX = hdr(1, ['탭', '일정 줄', '날짜', '시각', '내용']), mr = 2, anyLane = false;
+  let memoX = hdr(1, ['탭', '일정 줄', '날짜', '시각', '내용', '기간(일·시간)']), mr = 2, anyLane = false;
   ['day', 'time'].forEach(k => lanesOf(k).forEach(ln => {
     anyLane = true;
     const tab = k === 'day' ? '일' : '시간', ms = ln.marks.slice().sort((p, q) => p.s - q.s);
     if (!ms.length) { memoX += `<row r="${mr}">${str('A' + mr, tab)}${str('B' + mr, ln.name)}</row>`; mr++; }
     ms.forEach(m => {
       const day = k === 'day' ? m.s : dayOf(m.s);
-      memoX += `<row r="${mr}">${str('A' + mr, tab)}${str('B' + mr, ln.name)}${num('C' + mr, day + 25569, stDate)}${k === 'time' ? num('D' + mr, ((m.s % 1440) / 1440).toFixed(8), stHm) : ''}${str('E' + mr, m.text)}</row>`; mr++;
+      memoX += `<row r="${mr}">${str('A' + mr, tab)}${str('B' + mr, ln.name)}${num('C' + mr, day + 25569, stDate)}${k === 'time' ? num('D' + mr, ((m.s % 1440) / 1440).toFixed(8), stHm) : ''}${str('E' + mr, m.text)}${markHas(m, k) ? num('F' + mr, k === 'day' ? m.d : numTxt(m.d / 60)) : ''}</row>`; mr++;
     });
   }));
+  // REV 이력 : 이 공정의 저장본 목록 (클라우드에 저장한 것이 있을 때)
+  const revs = cloud.proj ? cloud.list.filter(e => e.proj === cloud.proj && hasRev(e)).sort((p, q) => p.rev - q.rev) : [];
+  let revX = hdr(1, ['REV', '저장 일시', '변경 사유', '줄 수', '']);
+  revs.forEach((e, k) => {
+    const t = new Date(e.at), n = k + 2, when = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${hmNow(t)}`;
+    revX += `<row r="${n}">${str('A' + n, 'REV' + e.rev)}${str('B' + n, when)}${str('C' + n, e.memo || '')}${num('D' + n, +e.n || 0)}${e.id === cloud.base ? str('E' + n, opt.rev && opt.rev.indexOf('이후') > 0 ? '← 이 파일의 바탕 (그 뒤 수정)' : '← 이 파일') : ''}</row>`;
+  });
   const NSM = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RN = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
   const WS = 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
   const cols = w => '<cols>' + w.map((v, i) => `<col min="${i + 1}" max="${i + 1}" width="${v}" customWidth="1"/>`).join('') + '</cols>';
@@ -2686,7 +2731,8 @@ async function buildXlsx(opt) {
   if (chart) sheets.push({ name: '공정표', xml: chart.xml });
   sheets.push({ name: '작업입력', xml: `<worksheet xmlns="${NSM}">${cols([10, 8, 34, 12, 12, 6, 12, 12])}<sheetData>${dayX}</sheetData></worksheet>` });
   sheets.push({ name: '시간입력', xml: `<worksheet xmlns="${NSM}">${cols([10, 8, 34, 12, 12, 9, 11, 8, 13])}<sheetData>${timeX}</sheetData></worksheet>` });
-  if (anyLane) sheets.push({ name: '일정메모', xml: `<worksheet xmlns="${NSM}">${cols([7, 22, 12, 8, 44])}<sheetData>${memoX}</sheetData></worksheet>` });
+  if (revs.length) sheets.push({ name: 'REV이력', xml: `<worksheet xmlns="${NSM}">${cols([8, 18, 70, 8, 26])}<sheetData>${revX}</sheetData></worksheet>` });
+  if (anyLane) sheets.push({ name: '일정메모', xml: `<worksheet xmlns="${NSM}">${cols([7, 22, 12, 8, 44, 12])}<sheetData>${memoX}</sheetData></worksheet>` });
   const files = [
     { name: '[Content_Types].xml', text: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
       + sheets.map((x, k) => `<Override PartName="/xl/worksheets/sheet${k + 1}.xml" ContentType="${WS}"/>`).join('')
@@ -2821,9 +2867,11 @@ function drawPng() {
     const dia = (cx, cy) => { g.fillStyle = col; g.beginPath(); g.moveTo(cx, cy - 5.5); g.lineTo(cx + 5.5, cy); g.lineTo(cx, cy + 5.5); g.lineTo(cx - 5.5, cy); g.closePath(); g.fill(); };
     dia(x0 + 13, y + lnH / 2);
     ln.marks.forEach(m => {
-      if (m.s < range.a || m.s >= range.a + range.len) return;
-      const cx = X(m.s) + (T ? 0 : dw / 2); dia(cx, y + lnH / 2);
-      font(11); g.fillStyle = C.ink; g.fillText(m.text, cx + 9, y + lnH / 2);
+      if (markEnd(m) < range.a || m.s >= range.a + range.len) return;
+      const cx = X(m.s) + (T ? 0 : dw / 2); let ex = cx;
+      if (markHas(m)) { ex = X(markEnd(m)) + (T ? 0 : dw / 2); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, y + lnH / 2); g.lineTo(ex, y + lnH / 2); g.stroke(); dia(ex, y + lnH / 2); }
+      dia(cx, y + lnH / 2);
+      font(11); g.fillStyle = C.ink; g.fillText(m.text, ex + 9, y + lnH / 2);
     });
   });
   font(11.5, 600); g.fillStyle = C.ink;
@@ -2895,7 +2943,7 @@ const idxRef = () => CL.db.doc('data/users/' + CL.uid + '/index');
 const verRef = e => e.old ? CL.db.doc('data/users/' + CL.uid + '/' + e.id) : idxRef().collection('v').doc(e.id);
 const cloneRows = list => JSON.parse(JSON.stringify(list || []));
 const rowSig = r => [r.id, r.lvl, r.trade || '', r.name || '', r.low || '', r.s == null ? null : r.s, r.d == null ? null : r.d, r.after || null, r.lag || 0, r.crit ? 1 : 0];
-const laneSig = t => ((t && t.lanes) || []).map(l => [l.name, l.marks.map(m => [m.s, m.text])]);
+const laneSig = t => ((t && t.lanes) || []).map(l => [l.name, l.marks.map(m => m.d ? [m.s, m.text, m.d] : [m.s, m.text])]);
 const sigOf = (name, dday, tabs) => {
   const a = [name || '', dday || '', ((tabs && tabs.day && tabs.day.rows) || []).map(rowSig), ((tabs && tabs.time && tabs.time.rows) || []).map(rowSig)];
   const ld = laneSig(tabs && tabs.day), lt = laneSig(tabs && tabs.time);
@@ -2919,6 +2967,7 @@ function setBase(e, sig) {
 }
 /* 엑셀 공정표에 적을 REV : 화면이 저장본과 같으면 "REV1", 그 뒤로 고쳤으면 "REV1 이후 수정" */
 const revLabel = () => (typeof cloud.baseRev !== 'number' || !cloud.base) ? '' : 'REV' + cloud.baseRev + (cloudSig() === cloud.baseSig ? '' : ' 이후 수정');
+const baseMemo = () => { const e = cloud.list.find(x => x.id === cloud.base); return e && e.memo && cloudSig() === cloud.baseSig ? e.memo : ''; };
 /* 고칠 때마다 불림 : 저장은 하지 않고, 마지막 저장본과 같은지만 알려 줌 */
 function cloudMark() {
   if (!cloudOn()) return;
@@ -2946,8 +2995,8 @@ async function cloudSaveVersion(memo, asNew) {
   const tabs = cloneRows(realTabs()), n = tabs.day.rows.length + tabs.time.rows.length;
   if (!n) { toast('저장할 작업이 없습니다. (예시 줄은 저장하지 않습니다)'); return null; }
   const sig = cloudSig();
-  if (!asNew && cloud.base && sig === cloud.baseSig && !memo) { toast(`바뀐 내용이 없습니다. 마지막 저장본(${baseRevTxt()}${dtTxt(cloud.baseAt)})과 같습니다.`); return null; }
-  const e = { id: newKey('v'), proj: (!asNew && cloud.proj) || newKey('p'), name: $('fileName').value.trim() || '공정초안', at: Date.now(), n, memo: String(memo || '').slice(0, 60) };
+  if (!asNew && cloud.base && sig === cloud.baseSig) { toast(`바뀐 내용이 없습니다. 마지막 저장본(${baseRevTxt()}${dtTxt(cloud.baseAt)})과 같습니다.`); return null; }
+  const e = { id: newKey('v'), proj: (!asNew && cloud.proj) || newKey('p'), name: $('fileName').value.trim() || '공정초안', at: Date.now(), n, memo: String(memo || '').slice(0, 200) };
   const body = { kind: 'version', v: 2, proj: e.proj, name: e.name, at: e.at, n, memo: e.memo, dday: $('dday').value || '', device: DEVICE, tabs };
   if (JSON.stringify(body).length > 240000) { toast('공정이 너무 커서 클라우드에 저장하지 못했습니다. [엑셀 공정표로 저장]을 쓰세요.'); return null; }
   cloud.busy = true; cloudStatus('클라우드에 저장하는 중…');
@@ -2958,7 +3007,7 @@ async function cloudSaveVersion(memo, asNew) {
     list.unshift(e);
     await idxRef().set({ kind: 'index', v: 2, migrated: true, list });
     cloud.list = list; setBase(e, sig); cloudMark();
-    toast(`REV${e.rev} 로 클라우드에 저장했습니다 · ${dtTxt(e.at)}`);
+    toast(`REV${e.rev} 로 클라우드에 저장했습니다 · ${dtTxt(e.at)}${e.memo ? ' · ' + e.memo : ''}`);
     cloud.busy = false; return e;
   } catch (err) {
     cloud.busy = false;
@@ -2993,7 +3042,7 @@ function cloudDraw() {
   $('cloudCount').textContent = list.length ? `${list.length}개 · 위가 최신` : '';
   $('cloudNow').textContent = (!cloud.base ? '지금 화면의 공정은 아직 클라우드에 저장하지 않았습니다.' : dirty ? `지금 화면에는 마지막 저장(${baseRevTxt()}${dtTxt(cloud.baseAt)}) 뒤로 고친 내용이 있습니다.` : `지금 화면은 ${baseRevTxt()}${dtTxt(cloud.baseAt)} 저장본과 같습니다.`)
     + (cloud.view ? ` 다음에 저장하면 REV${nextRev(cloud.list, cloud.proj || '')} 이 됩니다.` : '');
-  box.innerHTML = list.length ? list.map((e, k) => `<div class="${e.id === cloud.base ? 'cur' : ''}"><span>${hasRev(e) ? '<b>REV' + e.rev + '</b> · ' : ''}${dtTxt(e.at)}${k === 0 ? ' · 최신' : ''}${e.memo ? ' · ' + esc(e.memo) : ''}</span><small>${esc(e.name)} · ${+e.n || 0}줄</small>`
+  box.innerHTML = list.length ? list.map((e, k) => `<div class="${e.id === cloud.base ? 'cur' : ''}"><span>${hasRev(e) ? '<b>REV' + e.rev + '</b> · ' : ''}${dtTxt(e.at)}${k === 0 ? ' · 최신' : ''}<em>${e.memo ? esc(e.memo) : '(사유 없음)'}</em></span><small>${+e.n || 0}줄</small>`
       + (e.id === cloud.base && !dirty ? '<small>지금 화면</small>' : `<button type="button" data-open="${esc(e.id)}">열기</button>`) + `<button type="button" data-del="${esc(e.id)}">지우기</button></div>`).join('')
     : '<div><span style="font-weight:400;color:var(--ink-3)">저장본이 없습니다.</span></div>';
 }
@@ -3001,12 +3050,41 @@ async function cloudListLoad() {
   $('cloudMsg').textContent = ''; $('cloudList').innerHTML = '<div><span style="font-weight:400;color:var(--ink-3)">불러오는 중…</span></div>';
   try { await cloudIndex(); cloudDraw(); } catch (e) { $('cloudList').innerHTML = ''; $('cloudMsg').textContent = '저장 이력을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; }
 }
-$('cloudSave').addEventListener('click', () => cloudSaveVersion(''));
+/* 저장 전에 변경 사유를 적음 (REV 관리) */
+let saveAsNew = false;
+function askSave(asNew) {
+  if (!cloudOn()) return;
+  const tabs = realTabs();
+  if (!(tabs.day.rows.length + tabs.time.rows.length)) { toast('저장할 작업이 없습니다. (예시 줄은 저장하지 않습니다)'); return; }
+  if (!asNew && cloud.base && cloudSig() === cloud.baseSig) { toast(`바뀐 내용이 없습니다. 마지막 저장본(${baseRevTxt()}${dtTxt(cloud.baseAt)})과 같습니다.`); return; }
+  saveAsNew = !!asNew;
+  const rev = asNew ? 0 : nextRev(cloud.list, cloud.proj || '');
+  $('saveTitle').textContent = `클라우드에 저장 — REV${rev}`;
+  $('saveInfo').textContent = asNew ? '지금 화면의 공정을 다른 공정으로 보고 REV0 부터 따로 저장합니다.'
+    : rev === 0 ? '이 공정의 첫 저장본(REV0)입니다.' : `마지막 저장(${baseRevTxt()}${dtTxt(cloud.baseAt)}) 뒤로 바뀐 내용을 REV${rev} 로 남깁니다. 앞선 저장본은 그대로 남습니다.`;
+  $('saveWhy').value = ''; $('saveMsg').textContent = '';
+  if ($('saveDlg').showModal) $('saveDlg').showModal(); else $('saveDlg').setAttribute('open', '');
+  $('saveWhy').focus();
+}
+async function doSave(why) {
+  $('saveDlg').close();
+  const e = await cloudSaveVersion(why, saveAsNew);
+  if (e && $('cloudDlg').open) { cloud.view = e.proj; cloudDraw(); }
+}
+$('saveForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const why = $('saveWhy').value.replace(/\s+/g, ' ').trim();
+  if (!why) { $('saveMsg').textContent = '변경 사유를 적어 주세요. 적지 않으려면 [사유 없이 저장]을 누르세요.'; $('saveWhy').focus(); return; }
+  doSave(why);
+});
+$('saveNoWhy').addEventListener('click', () => doSave(''));
+$('saveCancel').addEventListener('click', () => $('saveDlg').close());
+$('cloudSave').addEventListener('click', () => askSave(false));
 $('cloudBtn').addEventListener('click', () => { if ($('cloudDlg').showModal) $('cloudDlg').showModal(); else $('cloudDlg').setAttribute('open', ''); cloudListLoad(); });
 $('cloudClose').addEventListener('click', () => $('cloudDlg').close());
 $('cloudProj').addEventListener('change', () => { cloud.view = $('cloudProj').value; cloudDraw(); });
-$('cloudSaveNew').addEventListener('click', async () => { const e = await cloudSaveVersion($('cloudMemo').value.trim()); if (e) { $('cloudMemo').value = ''; cloud.view = e.proj; cloudDraw(); } });
-$('cloudOther').addEventListener('click', async () => { const e = await cloudSaveVersion($('cloudMemo').value.trim(), true); if (e) { $('cloudMemo').value = ''; cloud.view = e.proj; cloudDraw(); } });
+$('cloudSaveNew').addEventListener('click', () => askSave(false));
+$('cloudOther').addEventListener('click', () => askSave(true));
 let cloudArm = { key: null, t: 0 };
 $('cloudList').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
