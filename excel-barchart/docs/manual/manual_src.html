@@ -145,7 +145,7 @@ kbd { font-family: var(--mono); font-size: 12px; background: var(--kbd); border:
       <h1>바차트 공정표 사용설명서</h1>
       <p>엑셀 파일 하나로 작업 입력 → 공종색 간트로 조정 → 보고용 바차트 출력까지</p>
     </div>
-    <span class="ver">v0.7.8 기본판 · v0.8.5 시간공정표판 · 공정 받아쓰기 v1.4</span>
+    <span class="ver">v0.7.8 기본판 · v0.8.5 시간공정표판 · 공정 받아쓰기 v1.5</span>
   </div>
 </header>
 
@@ -186,7 +186,7 @@ kbd { font-family: var(--mono); font-size: 12px; background: var(--kbd); border:
           <ul class="plain">
             <li><strong>바차트_v0.7.8_종료일수식수정.xlsm</strong> : 바차트 기본판 (일 단위)</li>
             <li><strong>바차트_v0.8.5_종료일수식수정.xlsm</strong> : 기본판 + 시간 단위 공정표·직종별 인원/장비 산적표·누적 공수 (<a href="#time">10장</a>). 기본판 기능은 똑같습니다.</li>
-            <li><strong>공정받아쓰기_v1.4_REV저장.html</strong> : 말로 공정을 만들고 끌어서 조정한 뒤 엑셀 공정표로 저장하는 프로그램 (<a href="#voice">11장</a>). 최신 엑셀 양식도 이 프로그램 안에서 받을 수 있습니다.</li>
+            <li><strong>공정받아쓰기_v1.5_DDAY줄.html</strong> : 말로 공정을 만들고 끌어서 조정한 뒤 엑셀 공정표로 저장하는 프로그램 (<a href="#voice">11장</a>). 최신 엑셀 양식도 이 프로그램 안에서 받을 수 있습니다.</li>
             <li>이전 버전 파일도 download 폴더에 그대로 남겨 두었습니다.</li>
           </ul>
         </li>
@@ -573,7 +573,7 @@ kbd { font-family: var(--mono); font-size: 12px; background: var(--kbd); border:
     <!-- 11 -->
     <section id="voice">
       <h2><span class="n">11</span>공정 받아쓰기 (음성 초안)</h2>
-      <p class="lead">손으로 한 줄씩 입력하는 대신, 공정을 말하면 작업 줄과 바차트가 생깁니다. 선을 끌어 일정을 조정하고, 끝나면 <b>엑셀 공정표로 저장</b>해 A3 로 인쇄합니다. 설치 없이 <b>공정받아쓰기_v1.4_REV저장.html</b> 파일을 Chrome 이나 Edge 로 열면 됩니다. 다른 PC · 휴대폰에서도 같은 공정을 보려면 Claude 에 게시된 페이지를 쓰세요 (아래 「다른 PC · 휴대폰에서 열기」).</p>
+      <p class="lead">손으로 한 줄씩 입력하는 대신, 공정을 말하면 작업 줄과 바차트가 생깁니다. 선을 끌어 일정을 조정하고, 끝나면 <b>엑셀 공정표로 저장</b>해 A3 로 인쇄합니다. 설치 없이 <b>공정받아쓰기_v1.5_DDAY줄.html</b> 파일을 Chrome 이나 Edge 로 열면 됩니다. 다른 PC · 휴대폰에서도 같은 공정을 보려면 Claude 에 게시된 페이지를 쓰세요 (아래 「다른 PC · 휴대폰에서 열기」).</p>
       <figure class="wide">
         <div class="shot"><img src="{{img:voice}}" alt="공정 받아쓰기 화면: 맨 위 한 줄에 마이크와 상태, 그 아래 공종 색 구분표와 공정표"></div>
         <figcaption>맨 위 한 줄에 마이크와 지금 상태가 있고, 나머지는 모두 공정표입니다. 표 위의 「공종 색」 줄이 색 구분표입니다.</figcaption>
@@ -618,7 +618,7 @@ kbd { font-family: var(--mono); font-size: 12px; background: var(--kbd); border:
         <li><b>인쇄</b> : A3 가로에 맞춰져 있습니다. 날짜는 주 단위로 장이 나뉘고, 날짜 머리글은 장마다 반복됩니다.
           <b>A3 이어 붙이기</b>는 구분 칸을 첫 장에만 넣어(첫 장 6주, 다음 장부터 8주) 옆으로 이어 붙이기 좋고,
           <b>A3 장마다 구분 칸 넣기</b>는 모든 장에 구분 칸을 넣어(6주씩) 장마다 따로 볼 수 있습니다.</li>
-        <li><b>D-DAY 기준일</b> : 넣으면 엑셀 공정표의 날짜 위에 D+1, D+2 … 줄이 생깁니다 (기준일 = D+1).</li>
+        <li><b>D-DAY 기준일</b> : 넣으면 <b>날짜 밑에</b> D+1, D+2 … 줄이 생깁니다 (기준일 = D+1, 그 전날 = D-1). 화면 · 엑셀 공정표 · 그림에 모두 나옵니다 (v1.5).</li>
       </ul>
       <figure class="wide">
         <div class="shot"><img src="{{img:voice_open}}" alt="마이크를 눌러 입력 칸이 열린 모습"></div>
@@ -626,7 +626,7 @@ kbd { font-family: var(--mono); font-size: 12px; background: var(--kbd); border:
       </figure>
       <figure class="wide">
         <div class="shot"><img src="{{img:voice_xlsx}}" alt="엑셀 공정표로 저장한 파일의 공정표 시트"></div>
-        <figcaption>저장한 엑셀 파일의 [공정표] 시트. 위 오른쪽이 공종 색 구분표, 날짜 위가 D-DAY 줄입니다. 화살표 연결선은 엑셀에는 그려지지 않습니다.</figcaption>
+        <figcaption>저장한 엑셀 파일의 [공정표] 시트. 위 오른쪽이 공종 색 구분표입니다. D-DAY 줄은 v1.5 부터 날짜(요일) 밑에 나옵니다. 화살표 연결선은 엑셀에는 그려지지 않습니다.</figcaption>
       </figure>
       <div class="warn"><strong>알아 둘 점</strong><p>[공정표] 시트는 저장한 순간의 그림입니다. 엑셀에서 날짜를 고쳐도 바가 따라 움직이지 않으니, 일정은 이 프로그램에서 고친 뒤 다시 저장하세요. 엑셀에서 계속 고치려면 엑셀 양식의 메인 → [이전 파일에서 가져오기]로 이 파일을 읽으면 됩니다. 시간 단위 탭은 [공정표] 시트로 그려지지 않고 [시간입력] 시트에 자료만 저장됩니다.</p></div>
       <h3>말하는 방법</h3>

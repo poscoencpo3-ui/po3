@@ -176,6 +176,12 @@ button { cursor: pointer; }
 .rz::after { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 3px; background: var(--accent); opacity: 0; transition: opacity .12s; }
 .rz:hover::after, .rz.on::after { opacity: .75; }
 .months, .days { display: flex; height: 23px; }
+/* D-DAY 줄 : 날짜 밑에 D+1, D+2 … (D-DAY 기준일을 넣었을 때만) */
+.dn { display: flex; height: 16px; border-top: 1px solid var(--rule); }
+.dn span { flex: none; width: var(--dw); text-align: center; font-family: var(--mono); font-size: 8.5px; line-height: 15px; letter-spacing: -.4px; color: var(--ink-2); border-left: 1px solid var(--rule); overflow: hidden; white-space: nowrap; }
+.dn span.d1 { background: #ffe95c; color: #17212c; font-weight: 700; }
+.hasd .hrow .cells { height: 62px; }
+.hasd .row { scroll-margin-top: 68px; }
 .months span { flex: none; font-size: 12px; font-weight: 600; padding-left: 6px; line-height: 23px; border-left: 1px solid var(--ink-3); border-bottom: 1px solid var(--rule); white-space: nowrap; overflow: hidden; }
 .days span { flex: none; width: var(--dw); text-align: center; font-family: var(--mono); font-size: 10.5px; line-height: 23px; color: var(--ink-2); border-left: 1px solid var(--rule); }
 .days span.sat, .months span.sat { color: var(--sat); } .days span.sun, .months span.sun { color: var(--sun); }
@@ -359,7 +365,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.4</span>
+    <span class="ver">v1.5</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -407,7 +413,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
             <span class="c-grip"></span><span class="c-lvl">구분<i class="rz" data-c="lvl" title="끌어서 너비 조절"></i></span><span class="c-trade">공종<i class="rz" data-c="trade" title="끌어서 너비 조절"></i></span><span class="c-name">작업내용<i class="rz" data-c="name" title="끌어서 너비 조절 · 두 번 누르면 가장 긴 이름에 맞춤"></i></span>
             <span class="c-start"><span id="hStart">시작일</span><i class="rz" data-c="start" title="끌어서 너비 조절 (좁히면 날짜만 간단히 보임)"></i></span><span class="c-dur"><span id="hDur">기간</span><i class="rz" data-c="dur" title="끌어서 너비 조절"></i></span><span class="c-end">종료<i class="rz" data-c="end" title="끌어서 너비 조절"></i></span><span class="c-del"><i class="rz" data-c="act" title="끌어서 너비 조절 (좁혀도 오른쪽 단추 차림표와 Delete 키로 같은 일을 할 수 있음)"></i></span>
           </div>
-          <div class="track" id="htrack"><div class="months" id="months"></div><div class="days" id="days"></div></div>
+          <div class="track" id="htrack"><div class="months" id="months"></div><div class="days" id="days"></div><div class="dn" id="dn" hidden></div></div>
         </div>
         <div id="rows"></div>
         <svg id="links" aria-hidden="true"><path id="linkPath" d=""/><g id="linkDots"></g></svg>
@@ -1092,7 +1098,8 @@ const TIMEM = {
     let mh = '', dh = '', ch = '';
     for (let k = 0; k < days; k++) {
       const day = dayOf(range.a) + k, o = fromDay(day), x = k * 1440 * p, w = 1440 * p;
-      mh += `<span class="${o.w === 6 ? 'sat' : o.w === 0 ? 'sun' : ''}" style="width:${w}px">${w > 96 ? `${o.m}/${o.d} (${WD[o.w]})` : w > 44 ? `${o.m}/${o.d}` : o.d}</span>`;
+      const dd = ddayOf(), dtx = dd != null && w > 150 ? ' · ' + ddTxt(day - dd) : '';
+      mh += `<span class="${o.w === 6 ? 'sat' : o.w === 0 ? 'sun' : ''}" style="width:${w}px">${w > 96 ? `${o.m}/${o.d} (${WD[o.w]})${dtx}` : w > 44 ? `${o.m}/${o.d}` : o.d}</span>`;
       for (let j = 0; j < per; j++) { const h = j * state.slotH; dh += `<span>${dw >= 20 || h % (state.slotH * 2) === 0 ? pad(h) : ''}</span>`; }
       ch += `<i style="left:${x}px;width:${360 * p}px"></i><i style="left:${x + 1080 * p}px;width:${360 * p}px"></i>`;   // 야간 18~06시
       if (k) ch += `<b style="left:${x}px"></b>`;
@@ -1495,6 +1502,9 @@ $('unsel').addEventListener('click', () => setSel(null));
 $('eg').addEventListener('click', ev => { if (ev.target.tagName === 'BUTTON') { $('sayInput').value = ev.target.textContent; $('sayInput').focus(); } });
 $('live').addEventListener('click', ev => { if (ev.target.hasAttribute('data-undo')) { doUndo(); say('되돌렸습니다.'); } });
 
+/* D-DAY : 기준일 = D+1, 그 전날 = D-1 */
+const ddayOf = () => parseIso($('dday').value);
+const ddTxt = v => v >= 0 ? 'D+' + (v + 1) : 'D' + v;
 /* ───────── 시트 그리기 ───────── */
 let range = { a: 0, len: 1 };
 const px = v => (v - range.a) * M.ppu();
@@ -1512,6 +1522,17 @@ function drawHead() {
   const W = range.len * M.ppu(), h = M.head();
   $('htrack').style.width = W + 'px';
   $('months').innerHTML = h.mh; $('days').innerHTML = h.dh; $('cols').innerHTML = h.ch; $('cols').style.width = W + 'px';
+  // 날짜 밑 D-DAY 줄 (일 단위 탭, 기준일 = D+1)
+  const dd = M.key === 'day' ? ddayOf() : null;
+  document.querySelector('.wrap').classList.toggle('hasd', dd != null); $('dn').hidden = dd == null;
+  if (dd != null) {
+    let nh = ''; const wide = state.dw >= 24;
+    for (let i = 0; i < range.len; i++) {
+      const day = range.a + i, v = day - dd, o = fromDay(day), full = ddTxt(v);
+      nh += `<span class="${v === 0 ? 'd1' : ''}" title="${o.m}/${o.d} = ${full}">${wide ? full : (v === 0 || o.w === 1 ? (v >= 0 ? v + 1 : v) : '')}</span>`;
+    }
+    $('dn').innerHTML = nh;
+  }
 }
 /* ───────── 크리티컬 패스 (추정) ─────────
    마지막에 끝나는 작업에서 거꾸로 올라가며, 그 작업의 시작을 붙잡고 있는 앞 작업을 따라감.
@@ -2293,7 +2314,7 @@ function chartSheet(S, opt) {
   // 1~2행 : 제목, 기간 · 공종 색
   const title = /공정표\s*$/.test(opt.title) ? opt.title : opt.title + ' 공정표';
   addRow(1, [[1, cell(1, 1, title, S.xf({ sz: 16, b: 1 }))]], 28.5);
-  const info = [[1, cell(1, 2, `${opt.rev ? opt.rev + '    ' : ''}기간 : ${iso(a)} ~ ${iso(b)} (${b - a + 1}일)    작성 : ${iso(todayDay)}`, S.xf({ sz: 9, color: DARK }))]];
+  const info = [[1, cell(1, 2, `${opt.rev ? opt.rev + '    ' : ''}기간 : ${iso(a)} ~ ${iso(b)} (${b - a + 1}일)${opt.dday != null ? '    D-DAY : ' + md(opt.dday) + ' = D+1' : ''}    작성 : ${iso(todayDay)}`, S.xf({ sz: 9, color: DARK }))]];
   if (state.barMode === 'trade') {                          // 공종 색 구분표 : 색 칸 + 이름
     let c = C0;
     usedTrades().forEach(x => {
@@ -2319,20 +2340,10 @@ function chartSheet(S, opt) {
     if (top) o.t = med; if (bottom) o.bo = med;
     return [k + 1, cell(k + 1, r, txt ? t : '', S.xf(o))];
   });
-  if (opt.dday != null) {
-    const cs = [], o = { sz: 8, b: 1, fill: HL, l: med, t: med, bo: thin, h: 'right' };
-    cs.push([1, cell(1, n, `D-DAY (${md(opt.dday)} = D+1)`, S.xf(o))]);
-    for (let c = 2; c <= 4; c++) cs.push([c, cell(c, n, '', S.xf({ sz: 8, b: 1, fill: HL, t: med, bo: thin }))]);
-    merge(1, n, 4, n);
-    days.forEach((d, k) => {
-      const v = a0 + k - opt.dday, txt = v >= 0 ? 'D+' + (v + 1) : 'D' + v;
-      cs.push([C0 + k, cell(C0 + k, n, txt, dayXf(k, { sz: 6, t: med, bo: thin, h: 'center', v: 'center', shrink: 1, fill: v === 0 ? 'FFFF00' : null, b: v === 0 }))]);
-    });
-    addRow(n, cs, 11.25); n++;
-  }
-  const hM = n, hD = n + 1, hW = n + 2, topM = opt.dday == null;
-  const rm = leftHead(hM, true, topM, false), rd = leftHead(hD, false, false, false), rw = leftHead(hW, false, false, true);
-  for (let c = 1; c <= 4; c++) merge(c, hM, c, hW);
+  // 월 · 일 · 요일, 그 밑에 D-DAY 줄 (기준일을 넣었을 때)
+  const hasD = opt.dday != null, hM = n, hD = n + 1, hW = n + 2, hLast = hasD ? hW + 1 : hW, topM = true;
+  const rm = leftHead(hM, true, topM, false), rd = leftHead(hD, false, false, false), rw = leftHead(hW, false, false, !hasD);
+  for (let c = 1; c <= 4; c++) merge(c, hM, c, hLast);
   // 월 이름 : 같은 달끼리 병합. 장이 바뀌는 곳에서도 끊어 장마다 월 이름이 보이게 함
   let g0 = 0, band = 0;
   for (let k = 1; k <= nd; k++) {
@@ -2353,10 +2364,18 @@ function chartSheet(S, opt) {
   days.forEach((d, k) => {
     const color = d.o.w === 6 ? SAT : d.o.w === 0 ? SUN : null;
     rd.push([C0 + k, cell(C0 + k, hD, d.o.d, dayXf(k, { color, bo: thin, h: 'center', v: 'center' }), true)]);
-    rw.push([C0 + k, cell(C0 + k, hW, WD[d.o.w], dayXf(k, { sz: 8, color, bo: med, h: 'center', v: 'center' }))]);
+    rw.push([C0 + k, cell(C0 + k, hW, WD[d.o.w], dayXf(k, { sz: 8, color, bo: hasD ? thin : med, h: 'center', v: 'center' }))]);
   });
   addRow(hM, rm, 15); addRow(hD, rd, 15); addRow(hW, rw, 13.5);
-  n = hW + 1;
+  if (hasD) {
+    const cs = leftHead(hLast, false, false, true);
+    days.forEach((d, k) => {
+      const v = a0 + k - opt.dday;
+      cs.push([C0 + k, cell(C0 + k, hLast, ddTxt(v), dayXf(k, { sz: 6, bo: med, h: 'center', v: 'center', shrink: 1, fill: v === 0 ? 'FFFF00' : null, b: v === 0 }))]);
+    });
+    addRow(hLast, cs, 11.25);
+  }
+  n = hLast + 1;
 
   // 본문
   const DATE = 'yy\\-mm\\-dd', DUR = '0"일"';
@@ -2428,7 +2447,7 @@ function chartSheet(S, opt) {
   const foot = xesc(`&L&8 ${title.replace(/&/g, '&&')}&C&8 &P / &N&R&8 ${iso(todayDay)} 작성`);
   const NSM = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RN = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const xml = `<worksheet xmlns="${NSM}" xmlns:r="${RN}"><sheetPr><outlinePr summaryBelow="0"/></sheetPr>`
-    + `<sheetViews><sheetView showGridLines="0" tabSelected="1" workbookViewId="0"><pane xSplit="4" ySplit="${hW}" topLeftCell="E${hW + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
+    + `<sheetViews><sheetView showGridLines="0" tabSelected="1" workbookViewId="0"><pane xSplit="4" ySplit="${hLast}" topLeftCell="E${hLast + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
     + `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="1"/><cols>${cols}</cols><sheetData>${rowsX.join('')}</sheetData>`
     + `<mergeCells count="${merges.length}">${merges.join('')}</mergeCells>`
     + '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.5" header="0.2" footer="0.25"/>'
@@ -2438,7 +2457,7 @@ function chartSheet(S, opt) {
     + (cbrk.length ? `<colBreaks count="${cbrk.length}" manualBreakCount="${cbrk.length}">${cbrk.map(v => `<brk id="${v}" max="1048575" man="1"/>`).join('')}</colBreaks>` : '')
     + '<drawing r:id="rId1"/></worksheet>';
   const drawing = '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' + shapes.join('') + '</xdr:wsDr>';
-  return { xml, drawing, area: `$A$1:$${colName(lastCol)}$${lastRow}`, titles: (opt.tile ? '' : `'공정표'!$A:$D,`) + `'공정표'!$${hFirst}:$${hW}`, pages: { wide: cbrk.length + 1, tall: rbrk.length + 1 }, shapes: shapes.length, days: nd, lastRow };
+  return { xml, drawing, area: `$A$1:$${colName(lastCol)}$${lastRow}`, titles: (opt.tile ? '' : `'공정표'!$A:$D,`) + `'공정표'!$${hFirst}:$${hLast}`, pages: { wide: cbrk.length + 1, tall: rbrk.length + 1 }, shapes: shapes.length, days: nd, lastRow };
 }
 async function buildXlsx(opt) {
   opt = Object.assign({ title: baseName(), tile: $('printMode').value !== 'repeat', dday: parseIso($('dday').value), fold: state.fold.day, critOnly: state.critOnly, rev: revLabel() }, opt || {});
@@ -2513,7 +2532,7 @@ $('saveFile').addEventListener('click', () => {
   }).catch(e => toast('엑셀 파일을 만들지 못했습니다. ' + (e && e.message ? e.message : '')));
 });
 $('printMode').addEventListener('change', () => store.set('print', $('printMode').value));
-$('dday').addEventListener('change', () => { store.set('dday', $('dday').value); cloudMark(); });
+$('dday').addEventListener('change', () => { store.set('dday', $('dday').value); renderAll(); cloudMark(); });
 /* 최신 엑셀 바차트 양식 (매크로 파일) : 프로그램 파일 안에 넣어 둔 것을 내려받음 */
 const XLSM = window.__XLSM || null;
 function getXlsm() {
@@ -2542,20 +2561,21 @@ function drawPng() {
   const W1 = 240, W2 = T ? 92 : 62, W3 = T ? 46 : 40, W4 = T ? 92 : 62, L = W1 + W2 + W3 + W4, pad0 = 18, titleH = 46, hh = 22, rh = 36;
   const unit = T ? state.slotH * 60 : 1, cells = range.len / unit;               // 한 칸(하루 · 시간 칸)의 수
   const dw = Math.max(T ? 10 : 8, Math.min(state.dw, Math.floor((7000 - L) / cells))), p = dw / unit;
-  const TW = cells * dw, W = pad0 * 2 + L + TW, Hh = pad0 * 2 + titleH + hh * 2 + rh * vis.length;
+  const ddP = !T ? ddayOf() : null, hx = ddP != null ? 15 : 0;   // 날짜 밑 D-DAY 줄
+  const TW = cells * dw, W = pad0 * 2 + L + TW, Hh = pad0 * 2 + titleH + hh * 2 + hx + rh * vis.length;
   const sc = (W * 2 > 16000 || Hh * 2 > 16000) ? 1 : 2;
   const cv = document.createElement('canvas'); cv.width = W * sc; cv.height = Hh * sc;
   const g = cv.getContext('2d'); g.scale(sc, sc);
   const font = (s, w) => { g.font = `${w || 400} ${s}px "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`; };
   const X = v => xt + (v - range.a) * p;
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh);
-  const x0 = pad0, y0 = pad0 + titleH, xt = x0 + L, yb = y0 + hh * 2, bodyH = rh * vis.length;
+  const x0 = pad0, y0 = pad0 + titleH, xt = x0 + L, yb = y0 + hh * 2 + hx, bodyH = rh * vis.length;
   // 제목
   g.fillStyle = C.ink; font(18, 700); g.textBaseline = 'alphabetic'; g.fillText(baseName() + (T ? ' · 시간 공정' : ''), x0, pad0 + 20);
   let a = null, b = null; state.rows.forEach(r => { if (r.s != null && r.d) { const e = M.endOf(r); a = a == null ? r.s : Math.min(a, r.s); b = b == null ? e : Math.max(b, e); } });
   font(11.5); g.fillStyle = C.ink2;
   g.fillText((a != null ? M.sumTxt(a, b) + ' · ' : '') + `작성 ${iso(todayDay)} · 초안`, x0, pad0 + 38);
-  g.fillStyle = C.head; g.fillRect(x0, y0, L + TW, hh * 2);
+  g.fillStyle = C.head; g.fillRect(x0, y0, L + TW, hh * 2 + hx);
   // 바탕 : 주말(일 단위) · 야간(시간 단위)
   if (T) {
     for (let k = 0; k < range.len / 1440; k++) { g.fillStyle = C.night; g.fillRect(xt + k * 1440 * p, yb, 360 * p, bodyH); g.fillRect(xt + (k * 1440 + 1080) * p, yb, 360 * p, bodyH); }
@@ -2595,6 +2615,16 @@ function drawPng() {
         g.fillText(String(o.d), xt + i * dw + dw / 2, y0 + hh + hh / 2); g.textAlign = 'left';
       }
     }
+  }
+  if (ddP != null) {
+    g.textAlign = 'center';
+    for (let i = 0; i < range.len; i++) {
+      const v = range.a + i - ddP, o = fromDay(range.a + i), x = xt + i * dw;
+      if (v === 0) { g.fillStyle = '#ffe95c'; g.fillRect(x, y0 + hh * 2, dw, hx); }
+      if (dw >= 22 || v === 0 || o.w === 1) { font(dw >= 22 ? 7.5 : 7, v === 0 ? 700 : 400); g.fillStyle = C.ink2; g.fillText(dw >= 22 ? ddTxt(v) : String(v >= 0 ? v + 1 : v), x + dw / 2, y0 + hh * 2 + hx / 2); }
+    }
+    g.textAlign = 'left';
+    g.strokeStyle = C.rule; g.lineWidth = 1; g.beginPath(); g.moveTo(xt, y0 + hh * 2 + .5); g.lineTo(xt + TW, y0 + hh * 2 + .5); g.stroke();
   }
   font(11.5, 600); g.fillStyle = C.ink;
   g.fillText('작업내용', x0 + 10, y0 + hh); g.textAlign = 'center';
@@ -2641,7 +2671,7 @@ function drawPng() {
     g.beginPath(); g.arc(xs, y2 - 6 * dir, 2, 0, Math.PI * 2); g.fill();
   });
   g.strokeStyle = C.ink; g.lineWidth = 1.5;
-  g.strokeRect(x0, y0, L + TW, hh * 2 + bodyH);
+  g.strokeRect(x0, y0, L + TW, hh * 2 + hx + bodyH);
   g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0 + L + TW, yb); g.moveTo(xt, y0); g.lineTo(xt, yb + bodyH); g.stroke();
   return cv;
 }
