@@ -173,6 +173,9 @@ button { cursor: pointer; }
 .tm .row .track, .tm .ltrack { background-image: linear-gradient(to right, var(--ink-3) 1.5px, transparent 1.5px), linear-gradient(to right, var(--grid) 1px, transparent 1px); background-size: var(--dayw, 100%) 100%, var(--dw) 100%; }
 .tm.shf .row .track, .tm.shf .ltrack { background-image: linear-gradient(to right, var(--ink-3) 1.5px, transparent 1.5px); background-size: var(--dayw, 100%) 100%; }
 .tm .days span.d0 { border-left-color: var(--ink-3); box-shadow: inset .5px 0 0 var(--ink-3); }
+/* 시간 눈금 : 숫자를 칸 가운데가 아니라 그 시각의 세로선 위에 둠 (00 시는 날짜 구분선이라 적지 않음) */
+.tm:not(.shf) .days span:not(.d0) { position: relative; border-left-color: transparent; background: linear-gradient(var(--ink-3), var(--ink-3)) left bottom / 1px 5px no-repeat; }
+.tm:not(.shf) .days span em { position: absolute; left: 0; top: 0; transform: translateX(-50%); font-style: normal; line-height: 18px; white-space: nowrap; }
 /* 차트 메모 : 공정표 위에 적어 두는 글 (끌어서 옮김) */
 #notes { position: absolute; left: var(--cellw); pointer-events: none; z-index: 1; }
 .note { position: absolute; pointer-events: auto; max-width: 340px; padding: 2px 7px; font-size: 12px; line-height: 1.35; white-space: pre; color: var(--ink);
@@ -447,7 +450,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.9</span>
+    <span class="ver">v1.9.1</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -1273,7 +1276,7 @@ const TIMEM = {
         SHIFTS.forEach((s, j) => { const cw = s.d * p; dh += `<span${j ? '' : ' class="d0"'} style="width:${cw}px" title="${s.k} ${hm(s.a)}~${hm(s.a + s.d)}">${cw >= 30 ? s.k : s.k[0]}</span>`; });
         ch += `<i class="ev" style="left:${x + 540 * p}px;width:${300 * p}px"></i><i style="left:${x + 840 * p}px;width:${600 * p}px"></i><b class="c" style="left:${x + 540 * p}px"></b><b class="c" style="left:${x + 840 * p}px"></b>`;
       } else {
-        for (let j = 0; j < per; j++) { const h = j * hs; dh += `<span${j ? '' : ' class="d0"'}>${dw >= 20 || h % (hs * 2) === 0 ? pad(h) : ''}</span>`; }
+        for (let j = 0; j < per; j++) { const h = j * hs; dh += `<span${j ? '' : ' class="d0"'}>${j && (dw >= 20 || h % (hs * 2) === 0) ? `<em>${pad(h)}</em>` : ''}</span>`; }
         ch += `<i style="left:${x}px;width:${360 * p}px"></i><i style="left:${x + 1080 * p}px;width:${360 * p}px"></i>`;   // 야간 18~06시
       }
       if (k) ch += `<b class="m" style="left:${x}px"></b>`;
@@ -3185,7 +3188,11 @@ function drawPng() {
         g.fillStyle = C.ink2; g.fillText(sw >= 26 ? s.k : s.k[0], sx + sw / 2, y0 + hh + hh / 2);
         if (s.a > 480) { g.strokeStyle = C.rule2; g.lineWidth = 1; g.beginPath(); g.moveTo(sx + .5, y0 + hh); g.lineTo(sx + .5, yb + bodyH); g.stroke(); }
       });
-      else for (let j = 0; j < per; j++) { const h = j * unit / 60; if (dw >= 18 || h % (unit / 30) === 0) g.fillText(pad(h), x + j * dw + dw / 2, y0 + hh + hh / 2); }
+      else for (let j = 1; j < per; j++) {                    // 숫자는 그 시각의 자리(칸 경계)에, 00 시는 날짜 구분선
+        const h = j * unit / 60, tx = x + j * dw;
+        if (dw >= 18 || h % (unit / 30) === 0) g.fillText(pad(h), tx, y0 + hh + hh / 2 - 2);
+        g.strokeStyle = C.ink3; g.lineWidth = 1; g.beginPath(); g.moveTo(tx + .5, y0 + hh * 2 - 4); g.lineTo(tx + .5, y0 + hh * 2); g.stroke();
+      }
       g.textAlign = 'left';
     }
   } else {
