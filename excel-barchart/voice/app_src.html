@@ -169,6 +169,24 @@ button { cursor: pointer; }
 .row .shw select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; cursor: pointer; }
 /* 주간 · 야간 · 철야 칸 : 칸 너비가 시간에 비례 (눈금 줄은 머리글에서 따로 그림) */
 .shf .row .track, .shf .ltrack { background-image: none; }
+/* 시간 단위 : 날짜가 바뀌는 자리에 진한 세로선 (머리글의 시간 줄 · 일정 줄 · 작업 줄 모두) */
+.tm .row .track, .tm .ltrack { background-image: linear-gradient(to right, var(--ink-3) 1.5px, transparent 1.5px), linear-gradient(to right, var(--grid) 1px, transparent 1px); background-size: var(--dayw, 100%) 100%, var(--dw) 100%; }
+.tm.shf .row .track, .tm.shf .ltrack { background-image: linear-gradient(to right, var(--ink-3) 1.5px, transparent 1.5px); background-size: var(--dayw, 100%) 100%; }
+.tm .days span.d0 { border-left-color: var(--ink-3); box-shadow: inset .5px 0 0 var(--ink-3); }
+/* 차트 메모 : 공정표 위에 적어 두는 글 (끌어서 옮김) */
+#notes { position: absolute; left: var(--cellw); pointer-events: none; z-index: 1; }
+.note { position: absolute; pointer-events: auto; max-width: 340px; padding: 2px 7px; font-size: 12px; line-height: 1.35; white-space: pre; color: var(--ink);
+  background: color-mix(in srgb, #ffd94a 30%, var(--surface)); border: 1px solid color-mix(in srgb, #c9a400 60%, var(--surface)); border-radius: 3px;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+.note.live { cursor: grabbing; z-index: 2; box-shadow: var(--lift); }
+.note.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+#noteEd { min-width: 280px; gap: 6px; padding: 8px; }
+#noteEd textarea { height: 64px; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface); color: var(--ink); padding: 6px 8px; font: inherit; font-size: 13px; resize: vertical; min-width: 0; }
+#noteEd textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+#noteEd .mkrow { display: flex; gap: 6px; align-items: center; }
+#noteEd .mkrow .sp { flex: 1; }
+#noteEd .mkrow small { font-size: 11.5px; color: var(--ink-3); }
+#noteEd .mkrow button { border: 1px solid var(--rule); padding: 5px 10px; }
 .cols b.c { border-left-color: var(--grid); }
 .cols i.ev { opacity: .45; }
 .sample { margin: 0; padding: 8px 14px; background: var(--accent-soft); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -429,7 +447,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.8</span>
+    <span class="ver">v1.9</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -483,11 +501,13 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
         <div id="lanes" hidden></div>
         <div id="rows"></div>
         <svg id="links" aria-hidden="true"><path id="linkPath" d=""/><g id="linkDots"></g></svg>
+        <div id="notes"></div>
       </div>
     </div>
     <div class="addrow">
       <button class="ghost" type="button" id="addRow">+ 줄 추가</button>
       <button class="ghost" type="button" id="addLane" title="날짜와 작업 사이에 기자재 입고 · 크레인 사용 같은 일정이나 메모를 적는 줄을 넣습니다">+ 일정 · 메모 줄</button>
+      <button class="ghost" type="button" id="addNote" title="공정표 위(바 옆)에 메모를 적습니다. 줄을 먼저 누르면 그 줄의 바 옆에 놓이고, 끌어서 옮길 수 있습니다. 차트의 빈 곳을 오른쪽 단추로 눌러도 됩니다">+ 차트 메모</button>
       <button class="ghost" type="button" id="impBtn">엑셀에서 가져오기</button>
       <button class="ghost" type="button" id="delSel" disabled>선택한 줄 지우기</button>
       <button class="ghost" type="button" id="clearAll">모두 지우기</button>
@@ -606,6 +626,8 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
   <hr>
   <button type="button" role="menuitem" data-a="link" id="menuLink">앞 작업에 연결</button>
   <hr>
+  <button type="button" role="menuitem" data-a="note" id="menuNote">여기에 메모 넣기</button>
+  <hr>
   <button type="button" role="menuitem" data-a="crit" id="menuCrit">크리티컬 패스로 표시</button>
   <button type="button" role="menuitem" data-a="critClear" id="menuCritClear">크리티컬 패스 표시 모두 지우기</button>
   <hr>
@@ -615,6 +637,10 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
   <input type="text" id="markTxt" maxlength="60" placeholder="일정 · 메모 (예: 기자재 입고)" aria-label="일정 · 메모">
   <div class="mkrow"><input type="date" id="markDay" aria-label="날짜"><span id="markWhen" class="num"></span></div>
   <div class="mkrow"><label for="markDur">기간</label><input type="number" id="markDur" min="0" step="1" aria-label="기간"><span id="markUnit">일</span><span class="sp"></span><button type="button" id="markDel" class="danger">지우기</button><button type="button" id="markOk">확인</button></div>
+</div>
+<div class="menu" id="noteEd" hidden>
+  <textarea id="noteTxt" maxlength="200" placeholder="메모 (예: 크레인 대기, 도면 승인 후 착수)" aria-label="메모"></textarea>
+  <div class="mkrow"><small>Enter 확인 · Shift+Enter 줄 바꿈</small><span class="sp"></span><button type="button" id="noteDel" class="danger">지우기</button><button type="button" id="noteOk">확인</button></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -1244,13 +1270,13 @@ const TIMEM = {
       const dd = ddayOf(), dtx = dd != null && w > 150 ? ' · ' + ddTxt(day - dd) : '';
       mh += `<span class="${o.w === 6 ? 'sat' : o.w === 0 ? 'sun' : ''}" style="width:${w}px">${w > 96 ? `${o.m}/${o.d} (${WD[o.w]})${dtx}` : w > 44 ? `${o.m}/${o.d}` : o.d}</span>`;
       if (sh) {                                              // 주간 · 야간 · 철야 : 하루가 08시에 시작, 칸 너비는 시간에 비례
-        SHIFTS.forEach(s => { const cw = s.d * p; dh += `<span style="width:${cw}px" title="${s.k} ${hm(s.a)}~${hm(s.a + s.d)}">${cw >= 30 ? s.k : s.k[0]}</span>`; });
+        SHIFTS.forEach((s, j) => { const cw = s.d * p; dh += `<span${j ? '' : ' class="d0"'} style="width:${cw}px" title="${s.k} ${hm(s.a)}~${hm(s.a + s.d)}">${cw >= 30 ? s.k : s.k[0]}</span>`; });
         ch += `<i class="ev" style="left:${x + 540 * p}px;width:${300 * p}px"></i><i style="left:${x + 840 * p}px;width:${600 * p}px"></i><b class="c" style="left:${x + 540 * p}px"></b><b class="c" style="left:${x + 840 * p}px"></b>`;
       } else {
-        for (let j = 0; j < per; j++) { const h = j * hs; dh += `<span>${dw >= 20 || h % (hs * 2) === 0 ? pad(h) : ''}</span>`; }
+        for (let j = 0; j < per; j++) { const h = j * hs; dh += `<span${j ? '' : ' class="d0"'}>${dw >= 20 || h % (hs * 2) === 0 ? pad(h) : ''}</span>`; }
         ch += `<i style="left:${x}px;width:${360 * p}px"></i><i style="left:${x + 1080 * p}px;width:${360 * p}px"></i>`;   // 야간 18~06시
       }
-      if (k) ch += `<b style="left:${x}px"></b>`;
+      if (k) ch += `<b class="m" style="left:${x}px"></b>`;
     }
     if (now >= range.a && now < range.a + range.len) ch += `<u style="left:${(now - range.a) * p}px"></u>`;
     return { mh, dh, ch };
@@ -1299,6 +1325,7 @@ function restoreLinks(out) {                              // 저장 파일의 Z 
     if (p && p !== r && p.s != null && r.s != null) { r.after = p.id; r.lag = +m[2]; }
     delete r._no; delete r._lk;
   });
+  out.byNo = at;                                            // 시트의 행 번호 → 줄 (차트 메모를 다시 붙일 때)
 }
 function cellDay(v) {                                     // 날짜 칸 : 2026-11-28 / 2026.11.28 / 11/28/2026 / 일련번호
   v = String(v == null ? '' : v).trim(); if (!v) return null;
@@ -1670,7 +1697,11 @@ function markSpan(k, a, b) {
 }
 function rangeWithMarks() {                               // 작업 범위 + 일정 · 메모 표시가 있는 날짜까지
   const r = M.range(), sp = markSpan(state.tab, r.a, r.a + r.len);
-  if (sp) { const T = M.key === 'time', a2 = Math.min(r.a, T ? dayFloor(sp.lo) : sp.lo - 1), e2 = Math.max(r.a + r.len, T ? dayFloor(sp.hi) + 1440 : sp.hi + 3); r.a = a2; r.len = e2 - a2; }
+  const T = M.key === 'time';
+  if (sp) { const a2 = Math.min(r.a, T ? dayFloor(sp.lo) : sp.lo - 1), e2 = Math.max(r.a + r.len, T ? dayFloor(sp.hi) + 1440 : sp.hi + 3); r.a = a2; r.len = e2 - a2; }
+  { const far = T ? 30 * 1440 : 370, a = r.a, b = r.a + r.len, p = M.ppu(); let lo = a, hi = b;      // 차트 메모가 놓인 곳까지 (너무 먼 것은 빼고)
+    notesOf().forEach(n => { if (n.s < a - far || n.s > b + far) return; lo = Math.min(lo, T ? dayFloor(n.s) : Math.floor(n.s)); const e = n.s + (noteW(n) + 14) / p; hi = Math.max(hi, T ? dayFloor(e) + 1440 : Math.ceil(e) + 1); });
+    r.a = lo; r.len = hi - lo; }
   return r;
 }
 function viewRange() {
@@ -1683,6 +1714,7 @@ function viewRange() {
 function drawHead() {
   range = viewRange();
   document.documentElement.style.setProperty('--dw', state.dw + 'px');
+  document.querySelector('.wrap').style.setProperty('--dayw', (M.key === 'time' ? Math.round(1440 * M.ppu() * 100) / 100 : 0) + 'px');     // 날짜 구분선 간격
   const W = range.len * M.ppu(), h = M.head();
   $('htrack').style.width = W + 'px';
   $('months').innerHTML = h.mh; $('days').innerHTML = h.dh; $('cols').innerHTML = h.ch; $('cols').style.width = W + 'px';
@@ -1857,7 +1889,7 @@ function renderAll(flip, enterIds) {
   const hid = folded() ? state.rows.filter(r => r.lvl === M.leaf).length : 0;
   fitNames(); fitStarts();
   $('sum').textContent = state.rows.length ? `${CVIS ? '크리티컬 패스만 · ' : ''}${state.rows.length}줄 · ${M.key === 'day' ? '날짜' : '시각'} 있는 작업 ${n}개${n ? ' · ' + M.sumTxt(a, b) : ''}${hid ? ` · ${M.LV[M.leaf]} ${hid}줄 접힘` : ''}` : '';
-  applySel(); drawLinks();
+  applySel(); drawLinks(); drawNotes();
   if (enterIds) enterIds.forEach(id => { const el = rowEl(id); if (el) { el.classList.add('enter'); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); scrollToBar(el); } });
   if (flip) box.querySelectorAll('.row').forEach(el => {
     const o = old[el.dataset.id]; if (o == null) return;
@@ -1894,6 +1926,110 @@ function refreshBars() {
   drawLegend();
   applySel(); drawLinks();
 }
+
+/* ───────── 차트 메모 : 공정표 위(바 옆)에 적어 두는 글. 끌어서 옮김 ─────────
+   tabs[탭].notes = [{ id, rid(붙어 있는 줄), ri(그 줄의 순번 : 줄이 지워졌을 때 쓸 자리), dy(줄 위 끝에서 아래로 px), s(가로 위치 = 날짜 · 시각), text }] */
+function notesOf(k) { const t = state.tabs[k || state.tab]; if (!Array.isArray(t.notes)) t.notes = []; return t.notes; }
+const noteLines = n => String(n.text || '').split('\n');
+function noteW(n) { meas.font = '400 12px "IBM Plex Sans KR", "Malgun Gothic", sans-serif'; return Math.min(340, Math.max.apply(null, noteLines(n).map(t => meas.measureText(t).width)) + 16); }
+let noteCur = null;                                       // 고치는 중인 메모 { n, isNew }
+function drawNotes() {
+  const layer = $('notes'), box = $('rows'), list = notesOf(), W = range.len * M.ppu();
+  layer.style.top = box.offsetTop + 'px'; layer.style.width = W + 'px'; layer.style.height = box.offsetHeight + 'px';
+  if (!list.length) { layer.innerHTML = ''; return; }
+  const br = box.getBoundingClientRect();
+  layer.innerHTML = list.map(n => {
+    let i = rowIdx(n.rid);
+    if (i < 0 && state.rows.length) { i = Math.max(0, Math.min(n.ri || 0, state.rows.length - 1)); n.rid = state.rows[i].id; }   // 붙어 있던 줄이 지워졌으면 그 자리의 줄로
+    if (i >= 0) n.ri = i;
+    const el = i >= 0 ? rowEl(n.rid) : null;
+    if (i >= 0 && !el) return '';                            // 접혀 있거나 가려진 줄의 메모는 숨김
+    const top = (el ? el.getBoundingClientRect().top - br.top : 0) + (n.dy || 0), left = px(n.s);
+    if (left < -400 || left > W + 60) return '';
+    return `<div class="note${noteCur && noteCur.n.id === n.id ? ' on' : ''}" data-nid="${n.id}" style="left:${left}px;top:${top}px" title="끌어서 옮기기 · 눌러서 고치기">${esc(n.text)}</div>`;
+  }).join('');
+}
+function openNoteEd(n, isNew, x, y) {
+  closeMenu(); if (markCur) closeMarkEd(true, true);
+  noteCur = { n, isNew };
+  const ed = $('noteEd'); $('noteTxt').value = n.text || ''; $('noteDel').hidden = !!isNew;
+  ed.hidden = false;
+  const w = ed.offsetWidth, h = ed.offsetHeight;
+  ed.style.left = Math.max(4, Math.min(x, window.innerWidth - w - 6)) + 'px'; ed.style.top = Math.max(4, Math.min(y, window.innerHeight - h - 6)) + 'px';
+  $('noteTxt').focus(); $('noteTxt').select();
+  const el = $('notes').querySelector(`.note[data-nid="${n.id}"]`); if (el) el.classList.add('on');
+}
+function closeNoteEd(commit, del) {
+  const c = noteCur; if (!c) return;
+  noteCur = null; $('noteEd').hidden = true;
+  const list = notesOf(), k = list.findIndex(q => q.id === c.n.id), t = $('noteTxt').value.replace(/\r/g, '').replace(/[ \t]+$/gm, '').trim().slice(0, 200);
+  if (del || (commit && !t)) { if (k >= 0) { pushUndo(); list.splice(k, 1); save(); toast('메모를 지웠습니다. [되돌리기]로 살릴 수 있습니다.'); } }
+  else if (commit && (k < 0 || t !== list[k].text)) { pushUndo(); if (k < 0) list.push(Object.assign(c.n, { text: t })); else list[k].text = t; save(); }
+  drawNotes();
+}
+/* 메모 넣기 : pt = 누른 자리 { s, dy } (없으면 그 줄의 바 오른쪽) */
+function noteForRow(i, pt) {
+  const r = state.rows[i], p = M.ppu(), lay = $('notes').getBoundingClientRect(), el = rowEl(r.id);
+  let s, dy;
+  if (pt) { s = pt.s; dy = pt.dy; }
+  else {
+    const sp = spanOf(i), has = r.s != null && r.d && !isAuto(i);
+    s = has ? r.s + r.d + 14 / p : sp ? sp.b + M.inc + 14 / p : range.a + ($('sheet').scrollLeft + 30) / p; dy = 22;
+  }
+  const n = { id: newId(), rid: r.id, ri: i, dy: Math.round(dy), s: M.key === 'time' ? Math.round(s) : Math.round(s * 1000) / 1000, text: '' };
+  openNoteEd(n, true, lay.left + px(n.s), (el ? el.getBoundingClientRect().top : lay.top) + n.dy + 26);
+}
+$('addNote').addEventListener('click', () => {
+  if (!state.rows.length) { toast('먼저 작업 줄을 넣어 주세요. 메모는 작업 줄 옆에 놓입니다.'); return; }
+  let i = sel.id ? rowIdx(sel.id) : -1;
+  if (i < 0 || !rowEl(state.rows[i].id)) {                   // 고른 줄이 없으면 화면에 보이는 첫 줄
+    const sr = $('sheet').getBoundingClientRect(), top = sr.top + document.querySelector('.hrow').offsetHeight + $('lanes').offsetHeight;
+    const first = Array.from($('rows').querySelectorAll('.row')).find(rw => rw.getBoundingClientRect().bottom > top + 8);
+    i = first ? rowIdx(first.dataset.id) : 0;
+  }
+  noteForRow(i, null);
+});
+$('noteOk').addEventListener('click', () => closeNoteEd(true));
+$('noteDel').addEventListener('click', () => closeNoteEd(false, true));
+$('noteTxt').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); closeNoteEd(true); }
+  else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeNoteEd(false); }
+});
+document.addEventListener('pointerdown', ev => { if (noteCur && !ev.noteHit && !ev.target.closest('#noteEd')) closeNoteEd(true); });
+/* 메모 누르기 = 고치기, 끌기 = 옮기기 (다른 메모의 왼쪽 끝 · 위 끝 · 바로 옆 · 바로 아래에 가까우면 맞춰 붙음. Alt 를 누르면 자유롭게) */
+$('notes').addEventListener('pointerdown', ev => {
+  let el = ev.target.closest('.note'); if (!el || ev.button === 2) return;
+  ev.noteHit = true; ev.preventDefault();
+  const nid = el.dataset.nid, lay = $('notes');
+  if (noteCur) { const same = noteCur.n.id === nid; closeNoteEd(true); if (same) return; el = lay.querySelector(`.note[data-nid="${nid}"]`); if (!el) return; }
+  const n = notesOf().find(q => q.id === nid); if (!n) return;
+  const x0 = ev.clientX, y0 = ev.clientY, l0 = parseFloat(el.style.left), t0 = parseFloat(el.style.top);
+  const others = Array.from(lay.querySelectorAll('.note')).filter(q => q !== el).map(q => { const l = parseFloat(q.style.left), t = parseFloat(q.style.top); return { l, t, r: l + q.offsetWidth, b: t + q.offsetHeight }; });
+  const near = (v, c) => { let best = v, d = 7; c.forEach(x => { if (Math.abs(x - v) < d) { d = Math.abs(x - v); best = x; } }); return best; };
+  let moved = false, l = l0, t = t0;
+  try { el.setPointerCapture(ev.pointerId); } catch (e) { /* 없음 */ }
+  const move = e => {
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+    if (!moved) { moved = true; el.classList.add('live'); }
+    l = Math.max(0, Math.min(l0 + dx, lay.offsetWidth - 16)); t = Math.max(-6, Math.min(t0 + dy, lay.offsetHeight - 16));
+    if (!e.altKey) { l = near(l, [].concat.apply([], others.map(o => [o.l, o.r + 6]))); t = near(t, [].concat.apply([], others.map(o => [o.t, o.b + 3]))); }
+    el.style.left = l + 'px'; el.style.top = t + 'px';
+  };
+  const up = e => {
+    el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+    el.classList.remove('live');
+    if (!moved) { if (e.type === 'pointerup') openNoteEd(n, false, e.clientX + 6, e.clientY + 14); return; }
+    pushUndo();
+    const br = $('rows').getBoundingClientRect(); let hit = null;
+    $('rows').querySelectorAll('.row').forEach(rw => { const rr = rw.getBoundingClientRect(), y = rr.top - br.top; if (t + 9 >= y && t + 9 < y + rr.height) hit = { id: rw.dataset.id, y }; });
+    if (hit) { n.rid = hit.id; n.ri = rowIdx(hit.id); n.dy = Math.round(t - hit.y); }
+    else { const cur = rowEl(n.rid); n.dy = Math.round(t - (cur ? cur.getBoundingClientRect().top - br.top : 0)); }
+    n.s = M.key === 'time' ? Math.round((range.a + l / M.ppu()) * 10) / 10 : Math.round((range.a + l / M.ppu()) * 1000) / 1000;
+    save(); drawNotes();
+  };
+  el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+});
 
 /* ───────── 일정 · 메모 줄 ─────────
    줄(lane) = { id, name, marks: [{ id, s, text }] } — 탭마다 따로. s 는 그 탭의 단위 (일 단위 : 날짜 번호 / 시간 단위 : 분) */
@@ -2170,7 +2306,7 @@ $('addRow').addEventListener('click', () => {
 });
 /* 오른쪽 단추 차림표 */
 let menuId = null;
-let menuCritId = null;
+let menuCritId = null, menuPt = null;
 const closeMenu = () => { $('menu').hidden = true; menuId = null; };
 $('rows').addEventListener('contextmenu', ev => {
   const el = ev.target.closest('.row'); if (!el) return;
@@ -2182,7 +2318,11 @@ $('rows').addEventListener('contextmenu', ev => {
     const bar = ev.target.closest('.bar'), t = bar ? state.rows[rowIdx(bar.dataset.rid)] : (!isAuto(i) && r.s != null && r.d ? r : null);
     menuCritId = t ? t.id : null;
     $('menuCrit').textContent = t && t.crit ? '크리티컬 패스 표시 해제' : '크리티컬 패스로 표시'; $('menuCrit').disabled = !t; $('menuCrit').style.opacity = t ? '' : '.4';
-    $('menuCritClear').hidden = !CRIT.size; }
+    $('menuCritClear').hidden = !CRIT.size;
+    // 메모 : 차트 쪽에서 눌렀으면 누른 자리에, 왼쪽 표에서 눌렀으면 그 줄의 바 옆에
+    const tr = ev.target.closest('.track');
+    if (tr) { const rr = tr.getBoundingClientRect(); menuPt = { s: range.a + (ev.clientX - rr.left) / M.ppu(), dy: Math.max(0, Math.min(ev.clientY - rr.top - 10, rr.height - 20)) }; } else menuPt = null;
+    $('menuNote').textContent = tr ? '여기에 메모 넣기' : '바 옆에 메모 넣기'; }
   const m = $('menu'); m.hidden = false;
   const w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = Math.max(4, Math.min(ev.clientX, window.innerWidth - w - 6)) + 'px';
@@ -2192,6 +2332,7 @@ $('rows').addEventListener('contextmenu', ev => {
 $('menu').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || !menuId) return;
   const id = menuId, i = rowIdx(id); closeMenu(); if (i < 0) return;
+  if (b.dataset.a === 'note') { noteForRow(i, menuPt); return; }
   if (b.dataset.a === 'crit') {
     const t = state.rows[rowIdx(menuCritId)]; if (!t) return;
     pushUndo(); if (t.crit) delete t.crit; else t.crit = true;
@@ -2267,7 +2408,7 @@ $('clearAll').addEventListener('click', () => {
   if (!state.rows.length) return;
   if (Date.now() - clearArmed > 4000) { clearArmed = Date.now(); $('clearAll').textContent = '한 번 더 누르면 모두 지웁니다'; setTimeout(() => { $('clearAll').textContent = '모두 지우기'; }, 4000); return; }
   clearArmed = 0; $('clearAll').textContent = '모두 지우기';
-  pushUndo(); state.rows = []; state.sample = false; sel.id = null; sel.field = null; renderAll(); save(); showMode(); toast('이 탭의 줄을 모두 지웠습니다. [되돌리기]로 살릴 수 있습니다.');
+  pushUndo(); state.rows = []; state.tabs[state.tab].notes = []; state.sample = false; sel.id = null; sel.field = null; renderAll(); save(); showMode(); toast('이 탭의 줄을 모두 지웠습니다. [되돌리기]로 살릴 수 있습니다.');
 });
 $('seedReset').addEventListener('click', () => {
   if (!SEED) return;
@@ -2279,6 +2420,7 @@ $('clearSample').addEventListener('click', () => { pushUndo(); state.rows = []; 
 $('undoBtn').addEventListener('click', doUndo);
 document.addEventListener('keydown', ev => {
   const dlg = $('dict').open || $('imp').open, tag = document.activeElement.tagName;
+  if (ev.key === 'Escape' && noteCur) { closeNoteEd(false); return; }
   if (ev.key === 'Escape' && markCur) { closeMarkEd(false); return; }
   if (ev.key === 'Escape' && !$('menu').hidden) { closeMenu(); return; }
   if (ev.key === 'Escape' && sel.id && !dlg) { setSel(null); if (document.activeElement.closest('#rows')) document.activeElement.blur(); return; }
@@ -2319,6 +2461,7 @@ $('baseMonth').addEventListener('change', () => store.set('base', $('baseMonth')
 
 /* 탭 바꾸기 */
 function setTab(tab, keepSel) {
+  if (noteCur) closeNoteEd(false);
   state.tab = tab; M = tab === 'time' ? TIMEM : DAYM;
   if (!keepSel) { sel.id = null; sel.field = null; }
   document.querySelector('.wrap').classList.toggle('tm', tab === 'time');
@@ -2507,7 +2650,7 @@ async function importFile(file) {                         // 지금 탭의 시�
 }
 async function openSaved(file) {                          // 저장한 파일 : 두 탭 모두
   try {
-    const got = await readWorkbook(await file.arrayBuffer(), [{ name: DAYM.sheet, firstRow: DAYM.firstRow }, { name: TIMEM.sheet, firstRow: TIMEM.firstRow }, { name: '일정메모', firstRow: 2 }]);
+    const got = await readWorkbook(await file.arrayBuffer(), [{ name: DAYM.sheet, firstRow: DAYM.firstRow }, { name: TIMEM.sheet, firstRow: TIMEM.firstRow }, { name: '일정메모', firstRow: 2 }, { name: '차트메모', firstRow: 2 }]);
     if (!got[DAYM.sheet] && !got[TIMEM.sheet]) throw new Error('이 파일에는 [작업입력] · [시간입력] 시트가 없습니다.');
     const asTab = !blankSched(SC());                           // 작업 중인 공정표는 건드리지 않고 새 탭으로 엶
     if (asTab) { const nm = file.name.replace(/\.[^.]+$/, '').replace(/_공정표.*$/, '').replace(/_?(REV\d+(mod)?_)?\d{8}_\d{4}$/, ''); addSched(/^schedule/i.test(nm) || !nm ? '불러온 공정표' : nm); }
@@ -2523,8 +2666,15 @@ async function openSaved(file) {                          // 저장한 파일 : 
       if (k === 'day' ? dv >= 2 : dv > 0) mk.d = k === 'day' ? Math.round(dv) : Math.round(dv * 60);      // 기간 (일 · 시간)
       ln.marks.push(mk);
     });
-    if (nd) state.tabs.day = { rows: nd, sample: false, lanes: L.day };
-    if (nt) state.tabs.time = { rows: nt, sample: false, lanes: L.time };
+    // [차트메모] : 탭 · 줄(시트의 행 번호) · 가로 위치 · 세로 위치 · 내용
+    const NT = { day: [], time: [] };
+    (got['차트메모'] || []).forEach(c => {
+      const k = String(c[0] || '').trim() === '시간' ? 'time' : 'day', rows = k === 'day' ? nd : nt, r = rows && rows.byNo && rows.byNo[Math.round(parseFloat(c[1]))];
+      const v = parseFloat(c[2]), tx = String(c[4] || '').trim(); if (!r || !(v > 20000) || !tx) return;
+      NT[k].push({ id: newId(), rid: r.id, ri: rows.indexOf(r), dy: Math.round(parseFloat(c[3])) || 0, s: k === 'day' ? Math.round((v - 25569) * 1000) / 1000 : Math.round((v - 25569) * 144000) / 100, text: tx.slice(0, 200) });
+    });
+    if (nd) state.tabs.day = { rows: nd, sample: false, lanes: L.day, notes: NT.day };
+    if (nt) state.tabs.time = { rows: nt, sample: false, lanes: L.time, notes: NT.time };
     if (asTab && nt) { const dated = nt.filter(r => r.s != null && r.d); if (dated.length && dated.every(shiftOfRow)) state.slot = 's'; }   // 모두 주간 · 야간 · 철야 면 그 칸으로
     sel.id = null; sel.field = null;
     if (!state.rows.length && state.tabs[state.tab === 'day' ? 'time' : 'day'].rows.length) setTab(state.tab === 'day' ? 'time' : 'day'); else { renderAll(); showMode(); }
@@ -2646,6 +2796,9 @@ function chartSheet(S, opt) {
   if (a == null) return null;
   const lanes = lanesOf('day'), aTask = a, bTask = b;
   { const sp = markSpan('day', a, b); if (sp) { a = Math.min(a, sp.lo); b = Math.max(b, sp.hi); } }      // 일정 표시가 있는 날짜까지
+  const txtW = t => Math.ceil(Array.from(String(t)).reduce((w, c) => w + (c.charCodeAt(0) > 0x2E7F ? 10.9 : 6), 0));   // 8pt 글의 너비(px) 어림
+  const cNotes = notesOf('day').filter(nt => nt.s >= aTask - 370 && nt.s <= bTask + 370), rowN = {};
+  cNotes.forEach(nt => { a = Math.min(a, Math.floor(nt.s)); b = Math.max(b, Math.floor(nt.s) + Math.ceil((Math.max.apply(null, noteLines(nt).map(txtW)) + 12) / 25)); });   // 차트 메모가 놓인 곳까지
   // 월요일에 시작해 일요일에 끝나도록 (장이 주 단위로 나뉨)
   const a0 = a - (fromDay(a).w + 6) % 7, b0 = b + (7 - fromDay(b).w) % 7, nd = b0 - a0 + 1;
   const C0 = 5, colOf = day => C0 + day - a0, lastCol = C0 + nd - 1;
@@ -2773,6 +2926,7 @@ function chartSheet(S, opt) {
     const hid = opt.fold && r.lvl === 'det', two = r.lvl !== 'cat', h = two ? 29.25 : 20.25;
     if (!hid) { if (acc + h > cap) { rbrk.push(n - 1); acc = 0; cap = PAGE_H - headH; } acc += h; }
     const extra = r.lvl === 'det' ? ` outlineLevel="1"${hid ? ' hidden="1"' : ''}` : '';
+    rowN[r.id] = { n, two, hid };
     // 왼쪽 표
     const left = (rn, first, bottom) => {
       const base = { sz: r.lvl === 'det' ? 9 : 10 };
@@ -2824,6 +2978,20 @@ function chartSheet(S, opt) {
     addRow(n, up, 16.5, extra); addRow(n + 1, dn, 12.75, extra); n += 2;
   });
   const lastRow = n - 1;
+  // 차트 메모 : 그 줄 · 그 날짜 자리에 놓는 글상자
+  cNotes.forEach(nt => {
+    const at = rowN[nt.rid]; if (!at || at.hid) return;
+    const k = Math.floor(nt.s) - a0; if (k < 0 || k >= nd) return;
+    const lines = noteLines(nt), wpx = Math.max.apply(null, lines.map(txtW)) + 10, hpx = lines.length * 13 + 3;
+    let row = at.n - 1, ro = Math.round(Math.max(0, Math.min((nt.dy || 0) / 44, .9)) * (at.two ? 39 : 27)) * EMU;
+    if (at.two && ro >= H_UP) { row++; ro -= H_UP; }
+    const id = shapes.length + 2;
+    shapes.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${C0 + k - 1}</xdr:col><xdr:colOff>${Math.round((nt.s - Math.floor(nt.s)) * PX.day) * EMU}</xdr:colOff><xdr:row>${row}</xdr:row><xdr:rowOff>${ro}</xdr:rowOff></xdr:from><xdr:ext cx="${wpx * EMU}" cy="${hpx * EMU}"/>`
+      + `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${id}" name="M${id}"/><xdr:cNvSpPr txBox="1"/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${wpx * EMU}" cy="${hpx * EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`
+      + `<a:solidFill><a:srgbClr val="FFF6BF"/></a:solidFill><a:ln w="6350"><a:solidFill><a:srgbClr val="D6BD4F"/></a:solidFill></a:ln></xdr:spPr>`
+      + `<xdr:txBody><a:bodyPr vertOverflow="overflow" horzOverflow="overflow" wrap="none" lIns="36000" tIns="0" rIns="36000" bIns="0" rtlCol="0" anchor="ctr"/><a:lstStyle/>`
+      + lines.map(t => `<a:p><a:r><a:rPr lang="ko-KR" altLang="en-US" sz="800"/><a:t>${xesc(t)}</a:t></a:r></a:p>`).join('') + `</xdr:txBody></xdr:sp><xdr:clientData/></xdr:oneCellAnchor>`);
+  });
 
   const cols = [['A', 1], ['B', 2], ['C', 3], ['D', 4]].map(x => `<col min="${x[1]}" max="${x[1]}" width="${(PX[x[0]] / 7).toFixed(4)}" customWidth="1"/>`).join('')
     + `<col min="${C0}" max="${lastCol}" width="${(PX.day / 7).toFixed(4)}" customWidth="1"/>`;
@@ -2903,6 +3071,12 @@ async function buildXlsx(opt) {
   sheets.push({ name: '작업입력', xml: `<worksheet xmlns="${NSM}">${cols([10, 8, 34, 12, 12, 6, 12, 12])}<sheetData>${dayX}</sheetData></worksheet>` });
   sheets.push({ name: '시간입력', xml: `<worksheet xmlns="${NSM}">${cols([10, 8, 34, 12, 12, 9, 11, 8, 13])}<sheetData>${timeX}</sheetData></worksheet>` });
   if (revs.length) sheets.push({ name: 'REV이력', xml: `<worksheet xmlns="${NSM}">${cols([8, 18, 70, 8, 26])}<sheetData>${revX}</sheetData></worksheet>` });
+  let noteX = hdr(1, ['탭', '줄 (행 번호)', '가로 위치 (날짜 · 시각)', '세로 위치', '내용']), nr = 2;
+  ['day', 'time'].forEach(k => { const rows = state.tabs[k].rows; notesOf(k).forEach(nt => {
+    const i = rows.findIndex(r => r.id === nt.rid);
+    noteX += `<row r="${nr}">${str('A' + nr, k === 'day' ? '일' : '시간')}${num('B' + nr, (i < 0 ? (nt.ri || 0) : i) + (k === 'day' ? 5 : 15))}${num('C' + nr, ((k === 'day' ? nt.s : nt.s / 1440) + 25569).toFixed(6), stMdhm)}${num('D' + nr, Math.round(nt.dy || 0))}${str('E' + nr, nt.text)}</row>`; nr++;
+  }); });
+  if (nr > 2) sheets.push({ name: '차트메모', xml: `<worksheet xmlns="${NSM}">${cols([7, 12, 20, 10, 60])}<sheetData>${noteX}</sheetData></worksheet>` });
   if (anyLane) sheets.push({ name: '일정메모', xml: `<worksheet xmlns="${NSM}">${cols([7, 22, 12, 8, 44, 12])}<sheetData>${memoX}</sheetData></worksheet>` });
   const files = [
     { name: '[Content_Types].xml', text: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
@@ -2997,12 +3171,12 @@ function drawPng() {
   });
   // 머리글
   g.textBaseline = 'middle';
-  const vline = x => { g.strokeStyle = C.rule; g.lineWidth = 1; g.beginPath(); g.moveTo(x + .5, y0); g.lineTo(x + .5, yb + bodyH); g.stroke(); };
+  const vline = (x, col) => { g.strokeStyle = col || C.rule; g.lineWidth = 1; g.beginPath(); g.moveTo(x + .5, y0); g.lineTo(x + .5, yb + bodyH); g.stroke(); };
   if (T) {
     const per = 1440 / unit;
     for (let k = 0; k < range.len / 1440; k++) {
       const o = fromDay(dayOf(range.a) + k), x = xt + k * 1440 * p, w = 1440 * p;
-      if (k) vline(x);
+      if (k) vline(x, C.ink3);                                // 날짜가 바뀌는 자리는 진하게
       font(11.5, 600); g.fillStyle = o.w === 6 ? C.sat : o.w === 0 ? C.sun : C.ink; g.textAlign = 'center';
       g.fillText(w > 96 ? `${o.m}/${o.d} (${WD[o.w]})` : `${o.m}/${o.d}`, x + w / 2, y0 + hh / 2);
       font(dw >= 18 ? 9.5 : 8.5); g.fillStyle = C.ink2;
@@ -3098,6 +3272,15 @@ function drawPng() {
     g.beginPath(); g.moveTo(xe, ya + 6 * dir); g.lineTo(xe, y2 - 13 * dir); g.lineTo(xs, y2 - 13 * dir); g.lineTo(xs, y2 - 6 * dir); g.stroke();
     g.beginPath(); g.arc(xs, y2 - 6 * dir, 2, 0, Math.PI * 2); g.fill();
   });
+  // 차트 메모
+  { const visK = {}; vis.forEach((ri, k) => { visK[state.rows[ri].id] = k; });
+    notesOf().forEach(n => {
+      const k = visK[n.rid]; if (k == null || n.s < range.a || n.s > range.a + range.len) return;
+      const lines = noteLines(n); font(10.5);
+      const w = Math.max.apply(null, lines.map(t => g.measureText(t).width)) + 10, h = lines.length * 13 + 4, x = X(n.s), y = yb + k * rh + Math.max(0, Math.min((n.dy || 0) * rh / 44, rh - 10));
+      g.fillStyle = '#fff6bf'; g.fillRect(x, y, w, h); g.strokeStyle = '#d6bd4f'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w, h);
+      g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; lines.forEach((t, q) => g.fillText(t, x + 5, y + 2 + 6.5 + q * 13));
+    }); }
   g.strokeStyle = C.ink; g.lineWidth = 1.5;
   g.strokeRect(x0, y0, L + TW, hh * 2 + hx + bodyH);
   g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0 + L + TW, yb); g.moveTo(xt, y0); g.lineTo(xt, yb + bodyH); g.stroke();
@@ -3126,15 +3309,19 @@ const verRef = e => e.old ? CL.db.doc('data/users/' + CL.uid + '/' + e.id) : idx
 const cloneRows = list => JSON.parse(JSON.stringify(list || []));
 const rowSig = r => [r.id, r.lvl, r.trade || '', r.name || '', r.low || '', r.s == null ? null : r.s, r.d == null ? null : r.d, r.after || null, r.lag || 0, r.crit ? 1 : 0];
 const laneSig = t => ((t && t.lanes) || []).map(l => [l.name, l.marks.map(m => m.d ? [m.s, m.text, m.d] : [m.s, m.text])]);
+const noteSig = t => ((t && t.notes) || []).map(n => [n.rid, n.s, n.dy || 0, n.text]);
 const sigOf = (name, dday, tabs) => {
   const a = [name || '', dday || '', ((tabs && tabs.day && tabs.day.rows) || []).map(rowSig), ((tabs && tabs.time && tabs.time.rows) || []).map(rowSig)];
   const ld = laneSig(tabs && tabs.day), lt = laneSig(tabs && tabs.time);
-  if (ld.length || lt.length) a.push(ld, lt);                 // 일정 · 메모 줄이 있을 때만 (없으면 예전 저장본과 같은 값)
+  const nd = noteSig(tabs && tabs.day), nt = noteSig(tabs && tabs.time);
+  if (ld.length || lt.length || nd.length || nt.length) a.push(ld, lt);   // 일정 · 메모 줄이 있을 때만 (없으면 예전 저장본과 같은 값)
+  if (nd.length || nt.length) a.push(nd, nt);                // 차트 메모도 있을 때만
   return JSON.stringify(a);
 };
-const realTabs = () => ({ day: { rows: state.tabs.day.sample ? [] : state.tabs.day.rows, lanes: lanesOf('day') }, time: { rows: state.tabs.time.sample ? [] : state.tabs.time.rows, lanes: lanesOf('time') } });   // 예시 줄은 올리지 않음
+const realTabs = () => ({ day: { rows: state.tabs.day.sample ? [] : state.tabs.day.rows, lanes: lanesOf('day'), notes: state.tabs.day.sample ? [] : notesOf('day') },
+  time: { rows: state.tabs.time.sample ? [] : state.tabs.time.rows, lanes: lanesOf('time'), notes: state.tabs.time.sample ? [] : notesOf('time') } });   // 예시 줄은 올리지 않음
 const cloudSig = () => sigOf($('fileName').value.trim() || '공정초안', $('dday').value, realTabs());
-const schedSig = s => s.id === state.cur ? cloudSig() : sigOf(s.name, s.dday, { day: { rows: s.tabs.day.sample ? [] : s.tabs.day.rows, lanes: s.tabs.day.lanes }, time: { rows: s.tabs.time.sample ? [] : s.tabs.time.rows, lanes: s.tabs.time.lanes } });
+const schedSig = s => s.id === state.cur ? cloudSig() : sigOf(s.name, s.dday, { day: { rows: s.tabs.day.sample ? [] : s.tabs.day.rows, lanes: s.tabs.day.lanes, notes: s.tabs.day.sample ? [] : s.tabs.day.notes }, time: { rows: s.tabs.time.sample ? [] : s.tabs.time.rows, lanes: s.tabs.time.lanes, notes: s.tabs.time.sample ? [] : s.tabs.time.notes } });
 const hmNow = t => { t = t ? new Date(t) : new Date(); return `${pad(t.getHours())}:${pad(t.getMinutes())}`; };
 const dtTxt = t => { t = new Date(+t || 0); return `${t.getMonth() + 1}/${t.getDate()} ${hmNow(t)}`; };
 const newKey = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -3203,8 +3390,8 @@ async function cloudSaveVersion(memo, asNew) {
 /* 저장본을 화면에 넣음 ([되돌리기] 가능) */
 function cloudApply(d) {
   pushUndo();
-  state.tabs = { day: { rows: cloneRows(d.tabs && d.tabs.day && d.tabs.day.rows), sample: false, lanes: cloneRows(d.tabs && d.tabs.day && d.tabs.day.lanes) },
-    time: { rows: cloneRows(d.tabs && d.tabs.time && d.tabs.time.rows), sample: false, lanes: cloneRows(d.tabs && d.tabs.time && d.tabs.time.lanes) } };
+  state.tabs = { day: { rows: cloneRows(d.tabs && d.tabs.day && d.tabs.day.rows), sample: false, lanes: cloneRows(d.tabs && d.tabs.day && d.tabs.day.lanes), notes: cloneRows(d.tabs && d.tabs.day && d.tabs.day.notes) },
+    time: { rows: cloneRows(d.tabs && d.tabs.time && d.tabs.time.rows), sample: false, lanes: cloneRows(d.tabs && d.tabs.time && d.tabs.time.lanes), notes: cloneRows(d.tabs && d.tabs.time && d.tabs.time.notes) } };
   $('fileName').value = String(d.name || '공정초안').slice(0, 40);
   $('dday').value = /^\d{4}-\d{2}-\d{2}$/.test(d.dday || '') ? d.dday : '';
   metaIn(); if (d.slot === '1' || d.slot === '3' || d.slot === 's') state.slot = d.slot;
@@ -3432,7 +3619,7 @@ $('fixes').addEventListener('click', ev => { const k = ev.target.dataset.k; if (
   cloudBoot();
   if (!SR) $('mic').title = '이 브라우저는 음성 인식을 지원하지 않습니다. 누르면 입력 칸이 열립니다';
 })();
-window.__vs = { relink, setLink, parseText, parseTimeText, parseEdit, parseEditT, parseDur, parseDurT, state, toTsv, handleSentence, fixName, toDay, iso, mdhm, sel, tsvCells, buildXlsx, drawPng, setTab, setTalk, usedTrades, CL, cloud, cloudBoot, critSet, critIds, lanesOf, SC, switchSched, addSched, closeSched, drawTabs, SHIFTS, store,
+window.__vs = { relink, setLink, parseText, parseTimeText, parseEdit, parseEditT, parseDur, parseDurT, state, toTsv, handleSentence, fixName, toDay, iso, mdhm, sel, tsvCells, buildXlsx, drawPng, setTab, setTalk, usedTrades, CL, cloud, cloudBoot, critSet, critIds, lanesOf, notesOf, drawNotes, SC, switchSched, addSched, closeSched, drawTabs, SHIFTS, store,
   rowsFromCells: l => DAYM.fromCells(l), timeFromCells: l => TIMEM.fromCells(l) };
 })();
 </script>
