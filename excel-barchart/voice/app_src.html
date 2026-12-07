@@ -298,7 +298,9 @@ button { cursor: pointer; }
 .lrow:last-child { border-bottom: 0; }
 .lrow .cells { background: var(--surface-2); }
 .lcells > * { border-left: 0; }
-.lcells .ldia { width: var(--w-grip); }
+.lrow .lcells { align-items: flex-start; }              /* 줄이 아래로 늘어나도 이름 · 마름모는 첫 줄(마름모 줄)에 */
+.lcells .ldia { width: var(--w-grip); height: 30px; }
+.lcells .lname, .lcells .ldel { margin-top: 3px; }
 .lcells .lname { flex: 1 1 auto; min-width: 0; height: 24px; border: 1px solid transparent; border-radius: 5px; background: transparent; padding: 0 6px; font-weight: 600; font-size: 12.5px; text-align: left; }
 .lcells .lname:hover { border-color: var(--rule); }
 .lcells .lname:focus { border-color: var(--accent); background: var(--surface); outline: none; }
@@ -306,10 +308,14 @@ button { cursor: pointer; }
 .lcells .ldel:hover { background: var(--rec-soft); color: var(--rec); }
 .ltrack { background-color: var(--surface-2); background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px); background-size: var(--dw) 100%; cursor: copy; }
 .dia { display: inline-block; width: 10px; height: 10px; transform: rotate(45deg); background: var(--mc, var(--rec)); flex: none; border-radius: 1px; }
-.mk { position: absolute; top: 0; height: 30px; display: flex; align-items: center; gap: 7px; margin-left: -5px; cursor: grab; white-space: nowrap; touch-action: none; }
+.mk { position: absolute; top: 0; height: 30px; display: flex; align-items: center; margin-left: -5px; white-space: nowrap; pointer-events: none; }
+/* 한 줄에 표시가 여럿 : 잡히는 곳은 마름모(와 기간 선)뿐. 글은 눌러도 그 밑의 날짜 칸이 눌려 새 표시가 들어감 */
 .mk.live { cursor: grabbing; z-index: 2; }
-.mk .mtxt { font-size: 12px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
-.mk:hover .dia { outline: 2px solid color-mix(in srgb, var(--mc, var(--rec)) 35%, transparent); }
+.mk .mtxt { position: absolute; top: 0; line-height: 30px; z-index: 1; font-size: 12px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.mk .mtxt.sub { line-height: 15px; padding: 0 2px; margin-left: -2px; background: var(--surface-2); border-radius: 2px; }   /* 옆에 자리가 없어 아래 줄로 내려간 글 */
+.mk .mlead { position: absolute; left: 4.5px; top: 23px; width: 1px; background: var(--mc, var(--rec)); opacity: .6; z-index: 0; }
+.lhint { position: absolute; top: 0; line-height: 30px; font-size: 12px; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.mk .mspan:hover .dia { outline: 2px solid color-mix(in srgb, var(--mc, var(--rec)) 35%, transparent); }
 #markEd { min-width: 270px; gap: 6px; padding: 8px; }
 #markEd input[type="text"], #markEd input[type="date"] { height: 32px; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface); padding: 0 8px; min-width: 0; }
 #markEd input[type="text"]:focus, #markEd input[type="date"]:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -319,7 +325,8 @@ button { cursor: pointer; }
 #markEd #markWhen { font-size: 12px; color: var(--ink-2); }
 #markEd label, #markEd #markUnit { font-size: 12.5px; color: var(--ink-2); }
 #markEd #markDur { width: 64px; height: 32px; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface); padding: 0 6px; text-align: center; }
-.mk .mspan { display: inline-flex; align-items: center; flex: none; }
+.mk .mspan { display: inline-flex; align-items: center; flex: none; height: 30px; padding: 0 6px; margin: 0 -6px; pointer-events: auto; cursor: grab; touch-action: none; }
+.mk.live .mspan { cursor: grabbing; }
 .mk .mline { height: 3px; background: var(--mc, var(--rec)); flex: none; }
 .mk .dia.e { cursor: ew-resize; }
 .row { scroll-margin-top: calc(52px + var(--lh, 0px)); }
@@ -450,7 +457,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.9.1</span>
+    <span class="ver">v1.9.2</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -2043,18 +2050,36 @@ const markEnd = (m, k) => !markHas(m, k) ? m.s : (k || state.tab) === 'day' ? m.
 const markTxtOf = m => !markHas(m) ? M.fmt(m.s) : M.key === 'day' ? `${M.fmt(m.s)}~${M.fmt(markEnd(m))} (${m.d}일)` : `${mdhm(m.s)}~${mdhm(markEnd(m))}`;
 function lanesOf(k) { const t = state.tabs[k || state.tab]; if (!Array.isArray(t.lanes)) t.lanes = []; return t.lanes; }
 const markX = v => px(v) + (M.key === 'day' ? state.dw / 2 : 0);          // 일 단위 : 그 날짜 칸의 가운데
+/* 한 줄에 표시가 여럿일 때 글이 서로 · 다른 마름모를 가리지 않게 자리를 정함.
+   0 = 마름모 오른쪽 옆, 1 이상 = 마름모 아래의 글 줄 (줄 높이가 그만큼 늘어남).  xs · xe : 처음 · 끝 마름모의 가운데, tw : 글 너비 */
+const LANE_MAXL = 3;
+function laneLayout(marks, xs, xe, tw) {
+  const ms = marks.slice().sort((a, b) => a.s - b.s), occ = [ms.map(m => [xs(m) - 8, xe(m) + 8])], pos = {}; let n = 0;
+  const room = (L, x) => { let r = Infinity; for (const o of occ[L] || []) { if (x >= o[0] && x < o[1]) return 0; if (o[0] >= x) r = Math.min(r, o[0] - x); } return r; };
+  ms.forEach(m => {
+    const w = tw(m.text) + 2, cand = [[0, xe(m) + 12]]; for (let L = 1; L <= LANE_MAXL; L++) cand.push([L, xs(m) - 5]);
+    let pick = null, best = null;
+    for (const [L, x] of cand) { const r = room(L, x); if (r >= w + 4) { pick = { L, x, lim: null }; break; } if (!best || r > best.r) best = { L, x, r }; }
+    if (!pick) pick = { L: best.L, x: best.x, lim: Math.max(0, Math.floor(best.r - 4)) };      // 어디에도 다 안 들어가면 가장 넓은 곳에 줄여서
+    (occ[pick.L] = occ[pick.L] || []).push([pick.x - 2, pick.x + (pick.lim == null ? w : pick.lim) + 2]);
+    pos[m.id] = pick; if (pick.lim !== 0) n = Math.max(n, pick.L);
+  });
+  return { ms, pos, n };
+}
+const markTW = t => { meas.font = '400 12px "IBM Plex Sans KR", "Malgun Gothic", sans-serif'; return meas.measureText(t).width + 5; };
 function drawLanes() {
-  const box = $('lanes'), lanes = lanesOf(), W = range.len * M.ppu();
+  const box = $('lanes'), lanes = lanesOf(), W = range.len * M.ppu(), sl = $('sheet').scrollLeft;
   box.hidden = !lanes.length;
   box.innerHTML = lanes.map((ln, k) => {
-    const ms = ln.marks.slice().sort((a, b) => a.s - b.s);
-    return `<div class="lrow" data-lid="${ln.id}" style="--mc:${LCLR[k % LCLR.length]}">
+    const lay = laneLayout(ln.marks, m => markX(m.s), m => markX(markEnd(m)), markTW), ms = lay.ms;
+    return `<div class="lrow" data-lid="${ln.id}" style="--mc:${LCLR[k % LCLR.length]};height:${30 + lay.n * 15}px">
       <div class="cells lcells"><span class="ldia"><i class="dia"></i></span><input class="lname" value="${esc(ln.name)}" aria-label="일정 줄 이름" spellcheck="false" maxlength="30"><button class="ldel" type="button" title="이 일정 줄 지우기" aria-label="${esc(ln.name)} 줄 지우기">×</button></div>
-      <div class="track ltrack" style="width:${W}px">${ms.map((m, j) => {
-        const nx = ms[j + 1], w = markX(markEnd(m)) - markX(m.s), lim = nx ? Math.max(0, markX(nx.s) - markX(markEnd(m)) - 24) : 0;
-        return `<div class="mk" data-mid="${m.id}" style="left:${markX(m.s)}px" title="${esc(markTxtOf(m) + '  ' + m.text)}"><span class="mspan"><i class="dia"></i>`
-          + (markHas(m) ? `<i class="mline" style="width:${Math.max(0, w - 10)}px"></i><i class="dia e" title="끌어서 기간 조절"></i>` : '')
-          + `</span><span class="mtxt"${nx ? ` style="max-width:${lim}px"` : ''}>${esc(m.text)}</span></div>`;
+      <div class="track ltrack" style="width:${W}px">${ms.length ? '' : `<span class="lhint" style="left:${sl + 12}px">이 줄의 날짜 칸을 누르면 일정이 들어갑니다 · 한 줄에 여러 개 넣을 수 있습니다</span>`}${ms.map(m => {
+        const p = lay.pos[m.id], w = markX(markEnd(m)) - markX(m.s);
+        return `<div class="mk" data-mid="${m.id}" style="left:${markX(m.s)}px"><span class="mspan" title="${esc(markTxtOf(m) + '  ' + m.text + '  (눌러서 고치기 · 끌어서 옮기기 · Ctrl+끌기 = 복사)')}"><i class="dia"></i>`
+          + (markHas(m) ? `<i class="mline" style="width:${Math.max(0, w - 10)}px"></i><i class="dia e" title="끌어서 기간 조절"></i>` : '') + `</span>`
+          + (p.L > 1 && p.lim !== 0 ? `<i class="mlead" style="height:${(p.L - 1) * 15 + 1}px"></i>` : '')
+          + (p.lim === 0 ? '' : `<span class="mtxt${p.L ? ' sub' : ''}" style="left:${Math.round((p.x - markX(m.s) + 5) * 10) / 10}px;${p.L ? `top:${24 + (p.L - 1) * 15}px;` : ''}${p.lim != null ? `max-width:${p.lim}px` : ''}">${esc(m.text)}</span>`) + `</div>`;
       }).join('')}</div></div>`;
   }).join('');
   document.querySelector('.wrap').style.setProperty('--lh', (lanes.length ? box.offsetHeight : 0) + 'px');
@@ -2065,7 +2090,7 @@ $('addLane').addEventListener('click', () => {
   const l = lanesOf(); l.push({ id: newId(), name: l.length ? '일정 ' + (l.length + 1) : '주요 일정', marks: [] });
   renderAll(); save();
   const inp = $('lanes').querySelector('.lrow:last-child .lname'); if (inp) { inp.focus(); inp.select(); }
-  toast('일정 · 메모 줄을 넣었습니다. 줄의 날짜 칸을 누르면 마름모 표시와 글을 넣을 수 있습니다.');
+  toast('일정 · 메모 줄을 넣었습니다. 줄의 날짜 칸을 누를 때마다 마름모 표시와 글이 하나씩 들어갑니다 (한 줄에 여러 개).');
 });
 $('lanes').addEventListener('change', ev => {
   if (!ev.target.classList.contains('lname')) return;
@@ -2122,32 +2147,36 @@ $('lanes').addEventListener('pointerdown', ev => {
   if (ev.button !== 0) return;
   const tr = ev.target.closest('.ltrack'); if (!tr) { if (markCur) closeMarkEd(true); return; }
   ev.preventDefault();
-  if (markCur) { closeMarkEd(true); return; }                 // 열려 있던 것부터 마무리
-  const ln = laneOfEl(tr); if (!ln) return;
-  const mkEl = ev.target.closest('.mk');
-  if (!mkEl) {
-    const x = ev.clientX - tr.getBoundingClientRect().left;
-    const v = M.key === 'day' ? range.a + Math.floor(x / state.dw) : range.a + Math.round(x / M.ppu() / M.snap()) * M.snap();
+  // 잡히는 곳은 마름모(와 기간 선)뿐 — 글 위를 눌러도 그 날짜 칸을 누른 것으로 봄 (앞 표시의 글에 가려 다음 날짜를 못 넣는 일이 없게)
+  const hit = ev.target.closest('.mspan'), mid = hit ? hit.closest('.mk').dataset.mid : null, lid = tr.closest('.lrow').dataset.lid;
+  const x = ev.clientX - tr.getBoundingClientRect().left;
+  const v = M.key === 'day' ? range.a + Math.floor(x / state.dw) : range.a + Math.round(x / M.ppu() / M.snap()) * M.snap();
+  const wasOpen = !!markCur;
+  if (wasOpen) { const same = markCur.m.id === mid; closeMarkEd(true); if (same) return; }      // 열려 있던 것을 마무리하고, 누른 자리의 일을 바로 이어서 함
+  const ln = lanesOf().find(q => q.id === lid); if (!ln) return;
+  if (!mid) {
     pushUndo();
     const m = { id: newId(), s: v, text: '' }; ln.marks.push(m);
     drawLanes(); openMarkEd(ln, m, true);
     return;
   }
-  const m = ln.marks.find(q => q.id === mkEl.dataset.mid); if (!m) return;
+  const m = ln.marks.find(q => q.id === mid); if (!m) return;
+  if (wasOpen) { openMarkEd(ln, m, false); return; }          // (줄을 다시 그린 뒤라 끌 수는 없고 고치는 창만)
+  const mkEl = hit.closest('.mk');
   const x0 = ev.clientX, s0 = m.s, d0 = m.d || 0, grow = !!ev.target.closest('.dia.e'), day = M.key === 'day'; let moved = false;   // 끝 마름모를 끌면 기간 조절
+  const copy = !grow && (ev.ctrlKey || ev.metaKey);          // Ctrl 을 누른 채 끌면 복사 (같은 글을 다른 날짜에도)
   mkEl.setPointerCapture(ev.pointerId);
   const move = mv => {
     const dx = mv.clientX - x0;
     if (!moved && Math.abs(dx) < 4) return;
-    if (!moved) { moved = true; pushUndo(); mkEl.classList.add('live'); }
+    if (!moved) { moved = true; pushUndo(); mkEl.classList.add('live'); if (copy) ln.marks.push(Object.assign({}, m, { id: newId() })); }
     const st = day ? Math.round(dx / state.dw) : Math.round(dx / M.ppu() / M.snap()) * M.snap();
     if (grow) { const nd = d0 + st; if (day ? nd >= 2 : nd > 0) m.d = nd; else delete m.d; const ln2 = mkEl.querySelector('.mline'); if (ln2) ln2.style.width = Math.max(0, markX(markEnd(m)) - markX(m.s) - 10) + 'px'; }
     else { m.s = s0 + st; mkEl.style.left = markX(m.s) + 'px'; }
-    mkEl.title = markTxtOf(m) + '  ' + m.text;
   };
   const up = () => {
     mkEl.removeEventListener('pointermove', move); mkEl.removeEventListener('pointerup', up); mkEl.removeEventListener('pointercancel', up);
-    if (moved) { renderAll(); save(); toast(`「${m.text}」 → ${markTxtOf(m)}`); } else openMarkEd(ln, m, false);
+    if (moved) { renderAll(); save(); toast(`「${m.text}」 ${copy ? '복사 ' : ''}→ ${markTxtOf(m)}`); } else openMarkEd(ln, m, false);
   };
   mkEl.addEventListener('pointermove', move); mkEl.addEventListener('pointerup', up); mkEl.addEventListener('pointercancel', up);
 });
@@ -2900,25 +2929,41 @@ function chartSheet(S, opt) {
   }
   n = hLast + 1;
   // 일정 · 메모 줄 : 그 날짜 칸에 ◆ 와 글
-  let tLast = hLast;
+  let tLast = hLast, lanesH = 0;
   lanes.forEach((ln, li) => {
-    const color = LCLR[li % LCLR.length].slice(1).toUpperCase(), last = li === lanes.length - 1, at = {}, band = {};
+    const color = LCLR[li % LCLR.length].slice(1).toUpperCase(), last = li === lanes.length - 1, at = {}, band = {}, tx = {}, sub = [];
     const tint = color.match(/../g).map(h => Math.round(255 - (255 - parseInt(h, 16)) * 0.22).toString(16).padStart(2, '0')).join('').toUpperCase();   // 줄 색을 옅게
     ln.marks.slice().sort((p, q) => p.s - q.s).forEach(m => {
       const k = m.s - a0, span = markHas(m, 'day');
-      if (k >= 0 && k < nd) at[k] = (at[k] ? at[k] + ' / ' : '◆ ') + m.text + (span ? ` (${md(m.s)}~${md(markEnd(m, 'day'))})` : '');
+      if (k >= 0 && k < nd) tx[k] = (tx[k] ? tx[k] + ' / ' : '') + m.text + (span ? ` (${md(m.s)}~${md(markEnd(m, 'day'))})` : '');
       if (span) for (let q = Math.max(0, k); q <= Math.min(nd - 1, k + m.d - 1); q++) band[q] = 1;
     });
-    const cs = [];
-    for (let c = 1; c <= 4; c++) { const o = { sz: 9, b: 1, fill: 'F2F2F2', l: c === 1 ? med : null, h: 'left', indent: 1 }; if (!o.l) delete o.l; if (last) o.bo = med; else o.bo = thin; cs.push([c, cell(c, n, c === 1 ? ln.name : '', S.xf(o))]); }
-    merge(1, n, 4, n);
-    days.forEach((d, k) => cs.push([C0 + k, cell(C0 + k, n, at[k] || '', dayXf(k, { sz: 8, b: 1, color, bo: last ? med : thin, h: at[k] ? 'left' : null, v: 'center', fill: band[k] ? tint : null }))]));
-    addRow(n, cs, 15.75); tLast = n; n++;
+    // 글이 다음 표시의 칸에 가리면 ◆ 만 두고 글은 아래 줄로 (한 줄에 표시가 여럿일 때)
+    const ks = Object.keys(tx).map(Number).sort((p, q) => p - q);
+    ks.forEach((k, j) => {
+      const nxt = ks[j + 1];
+      if (nxt == null || k + Math.ceil((txtW('◆ ' + tx[k]) * 1.08 + 6) / PX.day) <= nxt) { at[k] = '◆ ' + tx[k]; return; }
+      at[k] = '◆';
+      let L = 0; while (L < LANE_MAXL - 1 && sub[L] && sub[L].end > k) L++;
+      if (sub[L] && sub[L].end > k) sub.forEach((sb, q) => { if (sb.end < sub[L].end) L = q; });      // 다 차 있으면 가장 먼저 비는 줄에
+      (sub[L] = sub[L] || { at: {}, end: 0 }).at[k] = tx[k]; sub[L].end = k + Math.ceil((txtW(tx[k]) + 6) / PX.day);
+    });
+    const n0 = n, bot = last ? med : thin;
+    const left = (r, txt, end) => { const cs = []; for (let c = 1; c <= 4; c++) { const o = { sz: 9, b: 1, fill: 'F2F2F2', h: 'left', v: 'center', indent: 1 }; if (c === 1) o.l = med; if (end) o.bo = bot; cs.push([c, cell(c, r, c === 1 ? txt : '', S.xf(o))]); } return cs; };
+    const cs = left(n, ln.name, !sub.length);
+    days.forEach((d, k) => cs.push([C0 + k, cell(C0 + k, n, at[k] || '', dayXf(k, { sz: 8, b: 1, color, bo: sub.length ? null : bot, h: at[k] ? 'left' : null, v: 'center', fill: band[k] ? tint : null }))]));
+    addRow(n, cs, 15.75); lanesH += 15.75; n++;
+    sub.forEach((sb, q) => {
+      const end = q === sub.length - 1, c2 = left(n, '', end);
+      days.forEach((d, k) => c2.push([C0 + k, cell(C0 + k, n, sb.at[k] || '', dayXf(k, { sz: 8, color, bo: end ? bot : null, h: sb.at[k] ? 'left' : null, v: 'center' }))]));
+      addRow(n, c2, 12); lanesH += 12; n++;
+    });
+    merge(1, n0, 4, n - 1); tLast = n - 1;
   });
 
   // 본문
   const DATE = 'yy\\-mm\\-dd', DUR = '0"일"';
-  const PAGE_H = 790, headH = (opt.dday != null ? 11.25 : 0) + 43.5 + lanes.length * 15.75;
+  const PAGE_H = 790, headH = (opt.dday != null ? 11.25 : 0) + 43.5 + lanesH;
   let cap = PAGE_H - 44.25 - headH, acc = 0;
   let lastIdx = rows.length - 1;
   if (only) { lastIdx = -1; rows.forEach((r, i) => { if (only.has(i)) lastIdx = i; }); }
@@ -3142,15 +3187,18 @@ function drawPng() {
   const unit = T ? slotMin() : 1, cells = range.len / unit, SH = T && isShift();   // 한 칸(하루 · 시간 칸)의 수
   const dw = Math.max(T ? 10 : 8, Math.min(state.dw, Math.floor((7000 - L) / cells))), p = dw / unit;
   const ddP = !T ? ddayOf() : null, hd = ddP != null ? 15 : 0;   // 날짜 밑 D-DAY 줄
-  const LN = lanesOf(), lnH = 22, hx = hd + LN.length * lnH;      // 그 밑 일정 · 메모 줄
+  const LN = lanesOf(), lnH = 22, lnS = 13, xt = pad0 + L;         // 그 밑 일정 · 메모 줄 (글이 겹치면 줄이 아래로 늘어남)
+  const X = v => xt + (v - range.a) * p, mcx = v => X(v) + (T ? 0 : dw / 2);
+  meas.font = '400 11px "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  const LAY = LN.map(ln => laneLayout(ln.marks.filter(m => !(markEnd(m) < range.a || m.s >= range.a + range.len)), m => mcx(m.s), m => mcx(markEnd(m)), t => meas.measureText(t).width + 3));
+  const lnY = []; let hx = hd; LAY.forEach(l => { lnY.push(hx); hx += lnH + l.n * lnS; });
   const TW = cells * dw, W = pad0 * 2 + L + TW, Hh = pad0 * 2 + titleH + hh * 2 + hx + rh * vis.length;
   const sc = (W * 2 > 16000 || Hh * 2 > 16000) ? 1 : 2;
   const cv = document.createElement('canvas'); cv.width = W * sc; cv.height = Hh * sc;
   const g = cv.getContext('2d'); g.scale(sc, sc);
   const font = (s, w) => { g.font = `${w || 400} ${s}px "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`; };
-  const X = v => xt + (v - range.a) * p;
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh);
-  const x0 = pad0, y0 = pad0 + titleH, xt = x0 + L, yb = y0 + hh * 2 + hx, bodyH = rh * vis.length;
+  const x0 = pad0, y0 = pad0 + titleH, yb = y0 + hh * 2 + hx, bodyH = rh * vis.length;
   // 제목
   g.fillStyle = C.ink; font(18, 700); g.textBaseline = 'alphabetic'; g.fillText(baseName() + (T ? ' · 시간 공정' : ''), x0, pad0 + 20);
   let a = null, b = null; state.rows.forEach(r => { if (r.s != null && r.d) { const e = M.endOf(r); a = a == null ? r.s : Math.min(a, r.s); b = b == null ? e : Math.max(b, e); } });
@@ -3221,24 +3269,31 @@ function drawPng() {
     g.strokeStyle = C.rule; g.lineWidth = 1; g.beginPath(); g.moveTo(xt, y0 + hh * 2 + .5); g.lineTo(xt + TW, y0 + hh * 2 + .5); g.stroke();
   }
   LN.forEach((ln, li) => {
-    const y = y0 + hh * 2 + hd + li * lnH, col = LCLR[li % LCLR.length];
-    g.fillStyle = '#f5f7f9'; g.fillRect(x0, y, L + TW, lnH);
+    const lay = LAY[li], y = y0 + hh * 2 + lnY[li], col = LCLR[li % LCLR.length], H = lnH + lay.n * lnS;
+    g.fillStyle = '#f5f7f9'; g.fillRect(x0, y, L + TW, H);
     g.strokeStyle = C.rule; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y + .5); g.lineTo(x0 + L + TW, y + .5); g.stroke();
     font(11.5, 600); g.fillStyle = C.ink; g.textAlign = 'left'; g.fillText(ln.name, x0 + 24, y + lnH / 2);
     const dia = (cx, cy) => { g.fillStyle = col; g.beginPath(); g.moveTo(cx, cy - 5.5); g.lineTo(cx + 5.5, cy); g.lineTo(cx, cy + 5.5); g.lineTo(cx - 5.5, cy); g.closePath(); g.fill(); };
     dia(x0 + 13, y + lnH / 2);
-    ln.marks.forEach(m => {
-      if (markEnd(m) < range.a || m.s >= range.a + range.len) return;
-      const cx = X(m.s) + (T ? 0 : dw / 2); let ex = cx;
-      if (markHas(m)) { ex = X(markEnd(m)) + (T ? 0 : dw / 2); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, y + lnH / 2); g.lineTo(ex, y + lnH / 2); g.stroke(); dia(ex, y + lnH / 2); }
+    lay.ms.forEach(m => {                                     // 아래 줄로 내려간 글의 이음선 (글보다 먼저)
+      const q = lay.pos[m.id]; if (q.L < 2 || q.lim === 0) return;
+      g.strokeStyle = col; g.globalAlpha = .6; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(mcx(m.s)) + .5, y + 17); g.lineTo(Math.round(mcx(m.s)) + .5, y + 19 + (q.L - 1) * lnS); g.stroke(); g.globalAlpha = 1;
+    });
+    lay.ms.forEach(m => {
+      const cx = mcx(m.s), q = lay.pos[m.id]; let ex = cx;
+      if (markHas(m)) { ex = mcx(markEnd(m)); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, y + lnH / 2); g.lineTo(ex, y + lnH / 2); g.stroke(); dia(ex, y + lnH / 2); }
       dia(cx, y + lnH / 2);
-      font(11); g.fillStyle = C.ink; g.fillText(m.text, ex + 9, y + lnH / 2);
+      if (q.lim === 0) return;
+      font(11); const t = q.lim == null ? m.text : clipT(m.text, q.lim), ty = q.L ? y + 19 + (q.L - 1) * lnS + lnS / 2 : y + lnH / 2;
+      if (q.L) { g.fillStyle = '#f5f7f9'; g.fillRect(q.x - 2, ty - lnS / 2, g.measureText(t).width + 4, lnS); }
+      g.fillStyle = C.ink; g.fillText(t, q.x, ty);
     });
   });
   font(11.5, 600); g.fillStyle = C.ink;
   g.fillText('작업내용', x0 + 10, y0 + hh); g.textAlign = 'center';
   g.fillText('시작', x0 + W1 + W2 / 2, y0 + hh); g.fillText(T ? '시간' : '기간', x0 + W1 + W2 + W3 / 2, y0 + hh); g.fillText('종료', x0 + W1 + W2 + W3 + W4 / 2, y0 + hh); g.textAlign = 'left';
   // 바
+  function clipT(t, w) { return clip(t, w); }
   function clip(t, w) { if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
   const bar = (r, y, clr, maxW) => {
     const bx = X(r.s), bw = r.d * p, ly = y + 25, lim = maxW ? maxW * p / M.ppu() : 0;
