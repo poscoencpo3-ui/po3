@@ -3697,11 +3697,9 @@ async function cloudOpenMissing(list) {
   if (!miss.length) return;
   const back = state.cur, done = [];
   for (const e of miss.slice(0, Math.max(0, 8 - state.scheds.length))) {
-    const prev = state.cur, s = addSched(e.name, 'day'); s._chk = false;
+    const s = addSched(e.name, 'day'); s._chk = false;
     try { await cloudOpen(e, null); done.push(e.name); }
-    catch (er) {                                            // 못 연 탭은 빼고, 앞 탭을 화면에 다시 그림 (공사명 칸까지 — 안 그러면 앞 탭 이름이 바뀜)
-      if (state.cur === s.id && state.scheds.length > 1 && blankSched(s)) { state.scheds.splice(state.scheds.indexOf(s), 1); store.del('sch.' + s.id); state.cur = state.scheds.some(x => x.id === prev) ? prev : state.scheds[0].id; showSched(); }
-    }
+    catch (er) { if (state.scheds.length > 1 && blankSched(s)) { state.scheds.splice(state.scheds.indexOf(s), 1); store.del('sch.' + s.id); state.cur = back; } }
   }
   if (state.scheds.some(s => s.id === back) && state.cur !== back) switchSched(back); else { saveMeta(); drawTabs(); }
   if (done.length) toast(`클라우드에 있는 공정표 ${done.map(n => '「' + n + '」').join(', ')}를 탭으로 열었습니다 (최신 저장본). 위쪽 탭으로 오갑니다.`);
