@@ -476,7 +476,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.10</span>
+    <span class="ver">v1.10.1</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -2620,6 +2620,7 @@ function closeSched(id) {
   }
   closeArm = { id: null, t: 0 };
   state.scheds.splice(k, 1); store.del('sch.' + id);
+  if (s.cl.proj && !state.scheds.some(x => x.cl.proj === s.cl.proj)) { const c = store.get('closedProj', []) || []; if (!c.includes(s.cl.proj)) { c.push(s.cl.proj); store.set('closedProj', c.slice(-50)); } }   // 닫은 공정표는 다음에 저절로 열지 않음
   if (id === state.cur) { state.cur = state.scheds[Math.min(k, state.scheds.length - 1)].id; showSched(); } else { saveMeta(); drawTabs(); }
   toast(`「${s.name}」 탭을 닫았습니다.` + (s.cl.base ? ' 클라우드에 저장한 것은 [저장 이력 · 열기]에서 다시 열 수 있습니다.' : ''));
 }
@@ -3672,8 +3673,27 @@ async function cloudBoot() {
       if (projs.length > 1) switchSched(state.scheds[0].id);
       if (projs.length) toast(projs.length > 1 ? `클라우드의 공정표 ${Math.min(projs.length, 8)}개를 최신 저장본으로 열었습니다. 위쪽 탭으로 오갑니다.` : `클라우드의 최신 저장본(${(revTxt(projs[0]) ? revTxt(projs[0]) + ' · ' : '') + dtTxt(projs[0].at)})을 열었습니다.`);
       cloudMark();
-    } else await cloudOnSwitch();
+    } else {
+      await cloudOpenMissing(list);
+      await cloudOnSwitch();
+    }
   } catch (e) { cloudStatus('클라우드를 확인하지 못했습니다.', true); }
+}
+/* 이 기기에 탭이 없는 클라우드 공정표를 탭으로 엶 (다른 기기 · 다른 화면에서 만든 것, 브라우저 저장이 지워진 경우).
+   이 기기에서 사용자가 × 로 닫은 공정표(closedProj)는 다시 열지 않음 — [저장 이력 · 열기]로 열면 다시 대상이 됨 */
+async function cloudOpenMissing(list) {
+  const open = new Set(state.scheds.map(s => s.cl.proj).filter(Boolean));
+  const closed = (store.get('closedProj', []) || []).filter(p => !open.has(p)); store.set('closedProj', closed);
+  const miss = []; list.forEach(e => { if (!e.old && e.proj && !open.has(e.proj) && !closed.includes(e.proj) && !miss.some(m => m.proj === e.proj)) miss.push(e); });
+  if (!miss.length) return;
+  const back = state.cur, done = [];
+  for (const e of miss.slice(0, Math.max(0, 8 - state.scheds.length))) {
+    const s = addSched(e.name, 'day'); s._chk = false;
+    try { await cloudOpen(e, null); done.push(e.name); }
+    catch (er) { if (state.scheds.length > 1 && blankSched(s)) { state.scheds.splice(state.scheds.indexOf(s), 1); store.del('sch.' + s.id); state.cur = back; } }
+  }
+  if (state.scheds.some(s => s.id === back) && state.cur !== back) switchSched(back); else { saveMeta(); drawTabs(); }
+  if (done.length) toast(`클라우드에 있는 공정표 ${done.map(n => '「' + n + '」').join(', ')}를 탭으로 열었습니다 (최신 저장본). 위쪽 탭으로 오갑니다.`);
 }
 /* 공정표 탭을 (이번에) 처음 볼 때 : 클라우드에 더 새 저장본이 있으면 엶. 저장하지 않은 변경이 있으면 건드리지 않고 알려만 줌 */
 async function cloudOnSwitch() {
@@ -3866,7 +3886,7 @@ function init() {
 }
 if (VIEW && VIEW.enc) viewGate(init);
 else { if (VIEW) viewLoad(VIEW.data || {}); init(); }
-window.__vs = { relink, setLink, parseText, parseTimeText, parseEdit, parseEditT, parseDur, parseDurT, state, toTsv, handleSentence, fixName, toDay, iso, mdhm, sel, tsvCells, buildXlsx, drawPng, setTab, setTalk, usedTrades, CL, cloud, cloudBoot, critSet, critIds, lanesOf, notesOf, drawNotes, SC, switchSched, addSched, closeSched, drawTabs, SHIFTS, store, VIEW, SELF, viewData, viewHtml, encView, decView,
+window.__vs = { relink, setLink, parseText, parseTimeText, parseEdit, parseEditT, parseDur, parseDurT, state, toTsv, handleSentence, fixName, toDay, iso, mdhm, sel, tsvCells, buildXlsx, drawPng, setTab, setTalk, usedTrades, CL, cloud, cloudBoot, critSet, critIds, lanesOf, notesOf, drawNotes, SC, switchSched, addSched, closeSched, drawTabs, SHIFTS, store, cloudOpenMissing, VIEW, SELF, viewData, viewHtml, encView, decView,
   rowsFromCells: l => DAYM.fromCells(l), timeFromCells: l => TIMEM.fromCells(l) };
 })();
 </script>
