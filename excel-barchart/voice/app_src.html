@@ -317,7 +317,7 @@ button { cursor: pointer; }
 /* 조회용 파일 (window.__VIEW 가 있는 파일) : 보기만 */
 .rochip { flex: none; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
 .ro #mic, .ro #live, .ro #talkBtn, .ro #xlsmBtn, .ro #sayPanel, .ro .addrow, .ro #undoBtn, .ro #sample, .ro .out, .ro #saveFile, .ro label[for="printMode"], .ro #openFile,
-.ro #cloudSave, .ro #cloudBtn, .ro #viewBtn, .ro #saved, .ro #cloudState, .ro .keep-note, .ro #stabs .x, .ro #stabs .plus, .ro .lhint, .ro .rz { display: none !important; }
+.ro #cloudSave, .ro #cloudBtn, .ro #viewBtn, .ro #saved, .ro #cloudState, .ro .keep-note, .ro #stabs .x, .ro #stabs .plus, .ro .lhint { display: none !important; }
 .ro .top { gap: 10px; }
 .ro .sheet input, .ro .sheet select, .ro .keep input { pointer-events: none; }
 .ro .row .grip, .ro .row .c-del > *, .ro .lcells .ldel { visibility: hidden; }
@@ -476,7 +476,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.10.2</span>
+    <span class="ver">v1.10.3</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -706,11 +706,11 @@ const SELF = VIEW ? null : (() => {
 })();
 if (VIEW) {                                                 // 보기 전용 : 고치는 동작은 프로그램에 닿기 전에 막음 (보기를 바꾸는 단추만 통과)
   document.documentElement.classList.add('ro');
-  const OKSEL = '#gate, #stabs .nm, #tabDay, #tabTime, #fold, #slot, #zoom, #barMode, #critBtn, #savePng, a[download]';   // a[download] = 그림 저장이 만드는 내려받기 고리
+  const OKSEL = '#gate, #stabs .nm, #tabDay, #tabTime, #fold, #slot, #zoom, #barMode, #critBtn, #savePng, a[download], .hrow .rz';   // a[download] = 그림 저장이 만드는 내려받기 고리, .rz = 칸 너비 조절 (보기만 바뀜)
   ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'auxclick', 'contextmenu', 'input', 'change', 'beforeinput', 'paste', 'cut', 'drop', 'dragstart', 'dragenter', 'dragover'].forEach(type =>
     document.addEventListener(type, ev => {
       const t = ev.target;
-      if (type !== 'dblclick' && t && t.closest && t.closest(OKSEL)) return;
+      if (t && t.closest && t.closest(type === 'dblclick' ? '.hrow .rz' : OKSEL)) return;   // 두 번 누르기는 칸 너비 맞춤만
       ev.stopImmediatePropagation();
       if (!/^(pointerdown|mousedown|touchstart|contextmenu)$/.test(type)) ev.preventDefault();
     }, true));
