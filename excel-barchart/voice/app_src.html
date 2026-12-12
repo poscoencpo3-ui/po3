@@ -317,7 +317,7 @@ button { cursor: pointer; }
 /* 조회용 파일 (window.__VIEW 가 있는 파일) : 보기만 */
 .rochip { flex: none; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
 .ro #mic, .ro #live, .ro #talkBtn, .ro #xlsmBtn, .ro #sayPanel, .ro .addrow, .ro #undoBtn, .ro #sample, .ro .out, .ro #saveFile, .ro label[for="printMode"], .ro #openFile,
-.ro #cloudSave, .ro #cloudBtn, .ro #viewBtn, .ro #saved, .ro #cloudState, .ro .keep-note, .ro #stabs .x, .ro #stabs .plus, .ro .lhint { display: none !important; }
+.ro #cloudSave, .ro #cloudBtn, .ro #viewBtn, .ro #saved, .ro #cloudState, .ro .keep-note, .ro #stabs .x, .ro #stabs .plus, .ro .lhint, .ro #tradeBtn { display: none !important; }
 .ro .top { gap: 10px; }
 .ro .sheet input, .ro .sheet select, .ro .keep input { pointer-events: none; }
 .ro .row .grip, .ro .row .c-del > *, .ro .lcells .ldel { visibility: hidden; }
@@ -422,6 +422,20 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 .fixes div { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 3px 8px; background: var(--surface-2); border-radius: 4px; }
 .fixes div span:first-child { color: var(--ink-3); text-decoration: line-through; }
 .fixes div button { margin-left: auto; border: 0; background: none; color: var(--ink-3); }
+.trlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; max-height: min(46vh, 380px); overflow-x: hidden; overflow-y: auto; padding: 2px; min-width: 0; }
+.trlist .tr { display: flex; gap: 8px; align-items: center; padding: 4px 6px; background: var(--surface-2); border-radius: 6px; min-width: 0; }
+.trlist input[type="color"] { flex: none; width: 38px; height: 30px; padding: 0; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface); cursor: pointer; }
+.trlist input[type="text"] { flex: 1 1 60px; width: 60px; min-width: 0; height: 30px; border: 1px solid var(--rule); border-radius: 5px; padding: 0 9px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.trlist .tr i { flex: none; width: 46px; height: 0; border-top: 3px solid var(--c); border-radius: 2px; position: relative; margin: 0 4px; }
+.trlist .tr i::before, .trlist .tr i::after { content: ""; position: absolute; top: -6.5px; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--c); background: var(--surface); }
+.trlist .tr i::before { left: -4px; } .trlist .tr i::after { right: -4px; }
+.trlist .tr small { flex: none; min-width: 34px; text-align: right; color: var(--ink-3); font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.trlist .tr button { flex: none; width: 26px; height: 26px; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface); color: var(--ink-2); font-size: 11px; line-height: 1; padding: 0; display: grid; place-items: center; }
+.trlist .tr button:disabled { opacity: .35; }
+.trlist .tr button.x { border-color: transparent; background: none; font-size: 16px; }
+.tradd { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 520px) { .trlist .tr i { display: none; } .trlist .tr { gap: 6px; } }
+.dlg p.trmsg { min-height: 18px; color: var(--rec); font-size: 12.5px; }
 #cloudList div { gap: 8px; padding: 6px 8px; }
 #cloudList div span:first-child { color: var(--ink); text-decoration: none; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #cloudList div small { color: var(--ink-3); font-family: var(--mono); font-size: 11px; white-space: nowrap; }
@@ -476,7 +490,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.10.3</span>
+    <span class="ver">v1.11</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -512,6 +526,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
       <div class="seg" id="barMode" role="group" aria-label="바 색상">
         <button type="button" data-m="ink">검정</button><button type="button" data-m="trade" aria-pressed="true">공종색</button>
       </div>
+      <button class="ghost" type="button" id="tradeBtn" title="공종 이름을 직접 등록하고 색을 정합니다">공종 관리</button>
       <button class="ghost" type="button" id="critBtn" aria-pressed="false" title="크리티컬 패스로 표시한 작업만 보여 줍니다. 표시는 바를 오른쪽 단추로 눌러서 합니다 (표시한 것이 없으면 날짜로 추정해 표시)">크리티컬 패스만 보기</button>
       <button class="ghost" type="button" id="undoBtn" disabled>되돌리기</button>
     </div>
@@ -612,6 +627,16 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     <div class="msg" id="impMsg" role="alert"></div>
     <div class="acts"><button class="ghost" type="button" id="impClose">닫기</button><button class="primary" type="button" id="impGo" style="font-size:14px;padding:7px 16px">가져오기</button></div>
   </div>
+</dialog>
+<dialog id="tradeDlg">
+  <form class="dlg" id="tradeForm">
+    <h3>공종 관리</h3>
+    <p>공종 이름을 직접 등록하고 색을 정합니다. 이 공정표에 같이 저장되고(클라우드 · 조회용 파일 · 엑셀 파일에도), 여기서 등록한 공종은 다른 공정표에서도 고를 수 있습니다.</p>
+    <div class="trlist" id="trList"></div>
+    <div class="tradd"><button class="ghost" type="button" id="trAdd">+ 공종 추가</button><button class="ghost" type="button" id="trReset" title="처음의 9개 공종과 색으로 되돌립니다">기본값으로</button></div>
+    <p class="trmsg" id="trMsg" role="status"></p>
+    <div class="acts"><button class="ghost" type="button" id="trCancel">취소</button><button class="primary" type="submit" style="font-size:14px;padding:7px 16px">저장</button></div>
+  </form>
 </dialog>
 <dialog id="schedDlg">
   <form class="dlg" id="schedForm">
@@ -741,7 +766,28 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ───────── 상태 ───────── */
-const TRADES = { '': '', '공사': '#3b5b92', '조업': '#df4439', '토목': '#1f9d55', '건축': '#b3860e', '기계': '#2b7fd0', '전기': '#d9a300', '배관': '#8a4fc0', '철골': '#e07b2c', '기타': '#8b949e' };
+/* 공종 : 이름 + 색. 공정표마다 자기 목록(tabs.trades)을 가질 수 있고, 없으면 기본 목록. 이 기기에서 등록해 둔 것(myTrades)은 다른 공정표에서도 고를 수 있음.
+   TRADES 는 「지금 공정표」의 이름 → 색 (syncTrades 가 다시 채움) */
+const DEF_TRADES = [['공사', '#3b5b92'], ['조업', '#df4439'], ['토목', '#1f9d55'], ['건축', '#b3860e'], ['기계', '#2b7fd0'], ['전기', '#d9a300'], ['배관', '#8a4fc0'], ['철골', '#e07b2c'], ['기타', '#8b949e']];
+const TRADE_PICK = ['#0e9aa7', '#c2410c', '#7c3aed', '#be185d', '#4d7c0f', '#0369a1', '#a16207', '#b91c1c', '#0f766e', '#6d28d9', '#475569', '#ca8a04'];   // 새 공종에 차례로 주는 색
+const TRADES = { '': '' };
+DEF_TRADES.forEach(x => { TRADES[x[0]] = x[1]; });
+const tradeList = l => (Array.isArray(l) ? l : []).map(x => [String((x && x[0]) || '').replace(/[\t\r\n]/g, ' ').trim().slice(0, 12), /^#[0-9a-f]{6}$/i.test((x && x[1]) || '') ? x[1].toLowerCase() : '#8b949e'])
+  .filter((x, i, a) => x[0] && a.findIndex(y => y[0] === x[0]) === i).slice(0, 30);
+const sameTrades = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const ownTrades = tabs => (tabs && tabs.trades) ? tradeList(tabs.trades) : DEF_TRADES;       // 이 공정표의 목록
+const customTrades = tabs => { const l = (tabs && tabs.trades) ? tradeList(tabs.trades) : null; return l && l.length && !sameTrades(l, DEF_TRADES) ? l : null; };   // 기본과 다를 때만
+const myTrades = () => tradeList(store.get('myTrades', []));
+function syncTrades() {                                    // 지금 공정표의 목록 + 이 기기에 등록해 둔 나머지
+  const own = ownTrades(state.tabs), all = own.concat(myTrades().filter(m => !own.some(o => o[0] === m[0])));
+  Object.keys(TRADES).forEach(k => { delete TRADES[k]; });
+  TRADES[''] = ''; all.forEach(x => { TRADES[x[0]] = x[1]; });
+}
+function adoptTrade(t) {                                   // 다른 공정표에서 등록한 공종을 처음 쓰면 이 공정표 목록에 넣음 (색이 같이 저장되게)
+  const own = ownTrades(state.tabs); if (!t || own.some(o => o[0] === t)) return;
+  const m = myTrades().find(x => x[0] === t); if (m) state.tabs.trades = own.concat([m]);
+}
+const defTrade = () => ('공사' in TRADES ? '공사' : '');
 const DEFAULT_TERMS = ['불기어', '트러니언', '그라우팅', '컨베이어', '감속기', '커플링', '센터링', '내화물', '시운전', '거푸집', '터파기', '되메우기', '라이닝'];
 /* 공정이 미리 들어 있는 파일은 window.__SEED 를 가짐 : { id, title, base, rows:[{lvl,trade,name,low,s,d,after(줄 번호),lag}] }
    그런 파일은 자동 저장 칸을 따로 써서(다른 초안과 섞이지 않음), 처음 열 때 그 공정으로 시작한다. */
@@ -1513,9 +1559,14 @@ function showMode() {
     if (!listening) say(`<b>「${esc(t.r.name)}」</b>의 <b>${M.FIELD[t.field]}</b>을 넣습니다. 마이크를 누르고 말하세요.`);
   }
 }
-const TRADE_RE = '공사|조업|토목|건축|기계|전기|배관|철골|기타';
 const RE_DEL = /^(이\s*줄\s*)?(삭제|지워|지우기)(\s*해)?(\s*줘)?\s*$/;
-const RE_TRADE = new RegExp('^(?:공종\\s*(?:은|는|을)?\\s*)?(' + TRADE_RE + ')\\s*(?:공종)?\\s*(?:으로|로)?\\s*(?:변경|바꿔|수정)?(?:\\s*해)?(?:\\s*줘)?\\s*$');
+let reTradeKey = null, reTradeRe = null;
+const RE_TRADE = { exec(t) {                               // 지금 공정표의 공종 이름으로 (등록한 공종도 말로 바꿀 수 있게)
+  const names = Object.keys(TRADES).filter(Boolean).sort((a, b) => b.length - a.length), key = names.join('|');
+  if (!names.length) return null;
+  if (key !== reTradeKey) { reTradeKey = key; reTradeRe = new RegExp('^(?:공종\\s*(?:은|는|을)?\\s*)?(' + names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s*(?:공종)?\\s*(?:으로|로)?\\s*(?:변경|바꿔|수정)?(?:\\s*해)?(?:\\s*줘)?\\s*$'); }
+  return reTradeRe.exec(t);
+} };
 const DIRS = '(뒤로|미뤄|미루|늦춰|늦게|연기|앞으로|당겨|앞당겨|빨리)', GROWS = '(늘려|늘리|연장|줄여|줄이|단축)';
 const isLater = w => /뒤|미|늦|연기/.test(w), isMore = w => /늘|연장/.test(w);
 function editName(rest) {                                 // 고치는 말에서 이름만 남김
@@ -1653,8 +1704,8 @@ function applyEdit(tg, alts) {
     for (let j = i, e = blockEnd(i); j < e; j++) if (state.rows[j].s != null) { state.rows[j].s += a.shift; n++; }
     for (let j = i, e = blockEnd(i); j < e; j++) movedRow(state.rows[j]);
     msg = `「${esc(r.name)}」${n > 1 ? ` 아래 ${n}줄` : ''}을 ${M.durTxt(Math.abs(a.shift))} ${a.shift > 0 ? '뒤로' : '앞으로'} 옮겼습니다.`;
-  } else if (a.lvl) { r.lvl = a.lvl; if (a.lvl === 'cat') { r.s = null; r.d = null; if (!r.trade) r.trade = '공사'; } msg = `「${esc(r.name)}」을 ${M.LV[a.lvl]}(으)로 바꿨습니다.`; }
-  else if (a.trade) { r.trade = a.trade; msg = `「${esc(r.name)}」 공종을 ${a.trade}(으)로 바꿨습니다.`; }
+  } else if (a.lvl) { r.lvl = a.lvl; if (a.lvl === 'cat') { r.s = null; r.d = null; if (!r.trade) r.trade = defTrade(); } msg = `「${esc(r.name)}」을 ${M.LV[a.lvl]}(으)로 바꿨습니다.`; }
+  else if (a.trade) { r.trade = a.trade; adoptTrade(a.trade); msg = `「${esc(r.name)}」 공종을 ${a.trade}(으)로 바꿨습니다.`; }
   else {
     if (a.name) { r.name = a.name; r.heard = a.name; }
     if (!auto) {
@@ -1883,7 +1934,7 @@ function rowHtml(r, i) {
   if (folded() && r.lvl === M.leaf) return '';
   const sp = spanOf(i), auto = M.auto(r, i);
   const lv = Object.keys(M.LV).map(k => `<option value="${k}"${k === r.lvl ? ' selected' : ''}>${M.LV[k]}</option>`).join('');
-  const tr = Object.keys(TRADES).concat(r.trade in TRADES ? [] : [r.trade]).map(k => `<option value="${esc(k)}"${k === r.trade ? ' selected' : ''}>${esc(k) || '–'}</option>`).join('');
+  const tr = Object.keys(TRADES).concat(r.trade in TRADES ? [] : [r.trade]).map(k => `<option value="${esc(k)}"${k === r.trade ? ' selected' : ''}>${esc(k) || '–'}</option>`).join('') + (VIEW ? '' : '<option value="\u0001edit">＋ 공종 관리…</option>');
   return `<div class="row lv-${r.lvl}${M.key === 'time' && r.lvl === 'item' ? ' lv-task' : ''}" data-id="${r.id}">
     <div class="cells">
       <button class="grip c-grip" type="button" aria-label="${esc(r.name)} 순서 바꾸기 (Alt+위·아래 화살표)"><svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/><circle cx="8" cy="14" r="1.5"/></svg></button>
@@ -1952,7 +2003,7 @@ function drawLegend() {
     + (CRIT.size ? `<span><i class="cp"></i>크리티컬 패스<small>${CRIT.size}</small></span>` + (CVIS ? '<span><b>크리티컬 패스만 보는 중</b></span>' : '') : '');
 }
 function renderAll(flip, enterIds) {
-  relink(); calcCrit();
+  syncTrades(); relink(); calcCrit();
   if (markCur) closeMarkEd(false, true);
   endShort = getColW('end') < (M.key === 'time' ? 92 : 64);
   drawLegend();
@@ -2254,13 +2305,14 @@ $('lanes').addEventListener('pointerdown', ev => {
 $('rows').addEventListener('change', ev => {
   const el = ev.target.closest('.row'); if (!el) return;
   const i = rowIdx(el.dataset.id), r = state.rows[i], t = ev.target;
+  if (t.classList.contains('trade') && t.value === '\u0001edit') { t.value = r.trade; openTrades(); return; }
   pushUndo();
   if (t.classList.contains('name')) { const v = t.value.trim(); learnFix(r.heard, v); r.name = v; r.heard = null; refreshBars(); }
   else if (t.classList.contains('start')) { r.s = M.readStart(t.value); if (r.s != null && !r.d) r.d = M.defDur; movedRow(r); renderAll(); }
   else if (t.classList.contains('dur')) { r.d = M.readDur(t.value); renderAll(); }
   else if (t.classList.contains('shsel')) { const sh = SHIFTS[t.value === '' ? -1 : +t.value]; if (sh) { setShift(r, i, sh); movedRow(r); } renderAll(); }
-  else if (t.classList.contains('lvl')) { r.lvl = t.value; if (r.lvl === 'cat') { r.s = null; r.d = null; if (!r.trade) r.trade = '공사'; } renderAll(); }
-  else if (t.classList.contains('trade')) { r.trade = t.value; refreshBars(); }
+  else if (t.classList.contains('lvl')) { r.lvl = t.value; if (r.lvl === 'cat') { r.s = null; r.d = null; if (!r.trade) r.trade = defTrade(); } renderAll(); }
+  else if (t.classList.contains('trade')) { r.trade = t.value; adoptTrade(r.trade); refreshBars(); }
   save();
   // 손으로 고친 뒤에는 선택을 풀어, 다음에 말하는 것이 새 작업으로 들어가게 함 (Tab 으로 옆 칸에 가면 그 칸이 다시 선택됨)
   if (sel.id === r.id) setSel(null);
@@ -2384,7 +2436,7 @@ function insertRow(i, where) {
     row.d = M.defDur;
     if (where === 'above') row.s = ref.s;
     else if (ref.s != null && ref.d && !isAuto(i)) { row.s = ref.s + ref.d; row.after = ref.id; row.lag = 0; }   // 그 줄이 끝난 바로 뒤 + 연결
-  } else row.trade = '공사';
+  } else row.trade = defTrade();
   state.rows.splice(at, 0, row);
   if (lvl !== 'cat' && row.s == null) {                      // 앞에 날짜 있는 줄이 없으면 바로 다음 줄의 시작에 맞춤
     const nx = state.rows.slice(at + 1).find(r => r.s != null), hasPrev = !!lastDated(at);
@@ -2520,7 +2572,7 @@ $('seedReset').addEventListener('click', () => {
 $('clearSample').addEventListener('click', () => { pushUndo(); state.rows = []; state.sample = false; sel.id = null; sel.field = null; renderAll(); save(); showMode(); $('sayInput').focus(); });
 $('undoBtn').addEventListener('click', doUndo);
 document.addEventListener('keydown', ev => {
-  const dlg = $('dict').open || $('imp').open, tag = document.activeElement.tagName;
+  const dlg = $('dict').open || $('imp').open || $('tradeDlg').open, tag = document.activeElement.tagName;
   if (ev.key === 'Escape' && noteCur) { closeNoteEd(false); return; }
   if (ev.key === 'Escape' && markCur) { closeMarkEd(false); return; }
   if (ev.key === 'Escape' && !$('menu').hidden) { closeMenu(); return; }
@@ -2603,10 +2655,69 @@ function switchSched(id) {
 }
 function addSched(name, tab, slot) {
   metaIn(); saveSched();
-  const s = mkSched(name, tab, slot); state.scheds.push(s); state.cur = s.id;
+  const s = mkSched(name, tab, slot), mine = customTrades({ trades: store.get('myTrades', []) }); state.scheds.push(s); state.cur = s.id;
+  if (mine) s.tabs.trades = mine;                            // 등록해 둔 공종 · 색으로 시작
   saveSched(); showSched();
   return s;
 }
+/* ───────── 공종 관리 : 이름 · 색을 직접 등록 ───────── */
+let trEdit = [];                                          // [{ o(원래 이름), t, c }]
+const tradeUse = () => { const n = {}; ['day', 'time'].forEach(k => { if (!state.tabs[k].sample) state.tabs[k].rows.forEach(r => { if (r.trade) n[r.trade] = (n[r.trade] || 0) + 1; }); }); return n; };
+function drawTrades(focus) {
+  const use = tradeUse();
+  $('trList').innerHTML = trEdit.map((x, k) => `<div class="tr" data-k="${k}"><input type="color" value="${x.c}" aria-label="${esc(x.t || '새 공종')} 색"><input type="text" maxlength="12" spellcheck="false" value="${esc(x.t)}" placeholder="공종 이름 (예: 용접)" aria-label="공종 이름">`
+    + `<i style="--c:${x.c}"></i><small>${x.o && use[x.o] ? use[x.o] + '줄' : ''}</small><button type="button" class="up" title="위로"${k ? '' : ' disabled'}>▲</button><button type="button" class="dn" title="아래로"${k < trEdit.length - 1 ? '' : ' disabled'}>▼</button><button type="button" class="x" title="이 공종 지우기" aria-label="${esc(x.t || '새 공종')} 지우기">×</button></div>`).join('')
+    || '<p>공종이 없습니다. [+ 공종 추가]를 누르세요.</p>';
+  if (focus != null) { const el = $('trList').querySelector(`.tr[data-k="${focus}"] input[type="text"]`); if (el) { el.focus(); el.select(); el.scrollIntoView({ block: 'nearest' }); } }
+}
+function openTrades() {
+  if (VIEW) return;
+  syncTrades();
+  const own = ownTrades(state.tabs), use = tradeUse();
+  trEdit = own.map(x => ({ o: x[0], t: x[0], c: x[1] }));
+  Object.keys(use).forEach(t => { if (!own.some(o => o[0] === t)) trEdit.push({ o: t, t, c: TRADES[t] || '#8b949e' }); });   // 줄에서 쓰는데 목록에 없는 공종 (엑셀에서 온 것 등)
+  $('trMsg').textContent = ''; drawTrades();
+  if ($('tradeDlg').showModal) $('tradeDlg').showModal(); else $('tradeDlg').setAttribute('open', '');
+}
+const closeTrades = () => { if ($('tradeDlg').close) $('tradeDlg').close(); else $('tradeDlg').removeAttribute('open'); };
+$('tradeBtn').addEventListener('click', openTrades);
+$('trCancel').addEventListener('click', closeTrades);
+$('trList').addEventListener('input', ev => {
+  const el = ev.target.closest('.tr'); if (!el) return; const x = trEdit[+el.dataset.k]; if (!x) return;
+  if (ev.target.type === 'color') { x.c = ev.target.value; el.querySelector('i').style.setProperty('--c', x.c); } else x.t = ev.target.value;
+  $('trMsg').textContent = '';
+});
+$('trList').addEventListener('click', ev => {
+  const b = ev.target.closest('button'), el = ev.target.closest('.tr'); if (!b || !el) return;
+  const k = +el.dataset.k, x = trEdit[k]; if (!x) return;
+  if (b.classList.contains('x')) {
+    const n = x.o ? (tradeUse()[x.o] || 0) : 0; trEdit.splice(k, 1); drawTrades();
+    $('trMsg').textContent = n ? `「${x.o}」는 ${n}줄에서 쓰고 있습니다. 저장하면 그 줄에는 이름만 남고 색이 빠집니다. (되살리려면 [취소])` : '';
+  } else { const j = b.classList.contains('up') ? k - 1 : k + 1; if (j < 0 || j >= trEdit.length) return; trEdit.splice(j, 0, trEdit.splice(k, 1)[0]); drawTrades(); }
+});
+$('trAdd').addEventListener('click', () => {
+  if (trEdit.length >= 30) { $('trMsg').textContent = '공종은 30개까지 등록할 수 있습니다.'; return; }
+  const c = TRADE_PICK.find(p => !trEdit.some(x => x.c === p)) || TRADE_PICK[trEdit.length % TRADE_PICK.length];
+  trEdit.push({ o: null, t: '', c }); $('trMsg').textContent = ''; drawTrades(trEdit.length - 1);
+});
+$('trReset').addEventListener('click', () => { trEdit = DEF_TRADES.map(x => ({ o: x[0], t: x[0], c: x[1] })); drawTrades(); $('trMsg').textContent = '기본 9개 공종으로 되돌렸습니다. [저장]을 눌러야 적용됩니다.'; });
+$('tradeForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const rowsIn = trEdit.map(x => ({ o: x.o, t: String(x.t || '').replace(/[\t\r\n]/g, ' ').trim().slice(0, 12), c: x.c }));
+  const k0 = rowsIn.findIndex(x => !x.t);
+  if (k0 >= 0) { $('trMsg').textContent = '이름이 빈 공종이 있습니다. 이름을 넣거나 × 로 지워 주세요.'; drawTrades(k0); return; }
+  const kd = rowsIn.findIndex((x, i) => rowsIn.findIndex(y => y.t === x.t) !== i);
+  if (kd >= 0) { $('trMsg').textContent = `「${rowsIn[kd].t}」가 두 번 있습니다. 이름을 다르게 해 주세요.`; drawTrades(kd); return; }
+  const list = tradeList(rowsIn.map(x => [x.t, x.c])), ren = {};
+  rowsIn.forEach(x => { if (x.o && x.o !== x.t) ren[x.o] = x.t; });
+  pushUndo();
+  let nRen = 0;
+  if (Object.keys(ren).length) ['day', 'time'].forEach(k => state.tabs[k].rows.forEach(r => { if (r.trade && ren[r.trade]) { r.trade = ren[r.trade]; if (!state.tabs[k].sample) nRen++; } }));   // 이름을 바꾸면 그 공종을 쓰던 줄도 같이
+  if (sameTrades(list, DEF_TRADES)) delete state.tabs.trades; else state.tabs.trades = list;
+  store.set('myTrades', list);
+  closeTrades(); renderAll(); save();
+  toast(`공종 ${list.length}개를 저장했습니다.` + (nRen ? ` 이름이 바뀐 공종의 줄 ${nRen}개도 같이 바꿨습니다.` : '') + (state.barMode !== 'trade' ? ' 색을 보려면 위의 [공종색]을 누르세요.' : ''));
+});
 let closeArm = { id: null, t: 0 };
 function closeSched(id) {
   const k = state.scheds.findIndex(s => s.id === id); if (k < 0 || state.scheds.length < 2) return;
@@ -2753,7 +2864,7 @@ async function importFile(file) {                         // 지금 탭의 시�
 }
 async function openSaved(file) {                          // 저장한 파일 : 두 탭 모두
   try {
-    const got = await readWorkbook(await file.arrayBuffer(), [{ name: DAYM.sheet, firstRow: DAYM.firstRow }, { name: TIMEM.sheet, firstRow: TIMEM.firstRow }, { name: '일정메모', firstRow: 2 }, { name: '차트메모', firstRow: 2 }]);
+    const got = await readWorkbook(await file.arrayBuffer(), [{ name: DAYM.sheet, firstRow: DAYM.firstRow }, { name: TIMEM.sheet, firstRow: TIMEM.firstRow }, { name: '일정메모', firstRow: 2 }, { name: '차트메모', firstRow: 2 }, { name: '공종', firstRow: 2 }]);
     if (!got[DAYM.sheet] && !got[TIMEM.sheet]) throw new Error('이 파일에는 [작업입력] · [시간입력] 시트가 없습니다.');
     const asTab = !blankSched(SC());                           // 작업 중인 공정표는 건드리지 않고 새 탭으로 엶
     if (asTab) { const nm = file.name.replace(/\.[^.]+$/, '').replace(/_공정표.*$/, '').replace(/_?(REV\d+(mod)?_)?\d{8}_\d{4}$/, ''); addSched(/^schedule/i.test(nm) || !nm ? '불러온 공정표' : nm); }
@@ -2778,6 +2889,8 @@ async function openSaved(file) {                          // 저장한 파일 : 
     });
     if (nd) state.tabs.day = { rows: nd, sample: false, lanes: L.day, notes: NT.day };
     if (nt) state.tabs.time = { rows: nt, sample: false, lanes: L.time, notes: NT.time };
+    const ftr = customTrades({ trades: (got['공종'] || []).map(c => [c[0], String(c[1] || '').trim()]) });      // [공종] 시트 : 이름 · 색
+    if (ftr) state.tabs.trades = ftr; else delete state.tabs.trades;
     if (asTab && nt) { const dated = nt.filter(r => r.s != null && r.d); if (dated.length && dated.every(shiftOfRow)) state.slot = 's'; }   // 모두 주간 · 야간 · 철야 면 그 칸으로
     sel.id = null; sel.field = null;
     if (!state.rows.length && state.tabs[state.tab === 'day' ? 'time' : 'day'].rows.length) setTab(state.tab === 'day' ? 'time' : 'day'); else { renderAll(); showMode(); }
@@ -3197,6 +3310,9 @@ async function buildXlsx(opt) {
   }); });
   if (nr > 2) sheets.push({ name: '차트메모', xml: `<worksheet xmlns="${NSM}">${cols([7, 12, 20, 10, 60])}<sheetData>${noteX}</sheetData></worksheet>` });
   if (anyLane) sheets.push({ name: '일정메모', xml: `<worksheet xmlns="${NSM}">${cols([7, 22, 12, 8, 44, 12])}<sheetData>${memoX}</sheetData></worksheet>` });
+  const ctr = customTrades(state.tabs);                      // 공종 목록을 고쳤으면 [공종] 시트에 (다시 열 때 색까지 살림)
+  if (ctr) sheets.push({ name: '공종', xml: `<worksheet xmlns="${NSM}">${cols([16, 12, 8])}<sheetData>${hdr(1, ['공종', '색 (#RRGGBB)', '보기'])}`
+    + ctr.map((x, k) => `<row r="${k + 2}">${str('A' + (k + 2), x[0])}${str('B' + (k + 2), x[1])}<c r="C${k + 2}" s="${S.xf({ sz: 9, fill: x[1].slice(1).toUpperCase() })}"/></row>`).join('') + '</sheetData></worksheet>' });
   const files = [
     { name: '[Content_Types].xml', text: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
       + sheets.map((x, k) => `<Override PartName="/xl/worksheets/sheet${k + 1}.xml" ContentType="${WS}"/>`).join('')
@@ -3449,12 +3565,13 @@ const sigOf = (name, dday, tabs) => {
   const nd = noteSig(tabs && tabs.day), nt = noteSig(tabs && tabs.time);
   if (ld.length || lt.length || nd.length || nt.length) a.push(ld, lt);   // 일정 · 메모 줄이 있을 때만 (없으면 예전 저장본과 같은 값)
   if (nd.length || nt.length) a.push(nd, nt);                // 차트 메모도 있을 때만
+  const tr = customTrades(tabs); if (tr) a.push({ trades: tr });   // 공종 목록을 고쳤을 때만
   return JSON.stringify(a);
 };
-const realTabs = () => ({ day: { rows: state.tabs.day.sample ? [] : state.tabs.day.rows, lanes: lanesOf('day'), notes: state.tabs.day.sample ? [] : notesOf('day') },
-  time: { rows: state.tabs.time.sample ? [] : state.tabs.time.rows, lanes: lanesOf('time'), notes: state.tabs.time.sample ? [] : notesOf('time') } });   // 예시 줄은 올리지 않음
+const realTabs = () => Object.assign({ day: { rows: state.tabs.day.sample ? [] : state.tabs.day.rows, lanes: lanesOf('day'), notes: state.tabs.day.sample ? [] : notesOf('day') },
+  time: { rows: state.tabs.time.sample ? [] : state.tabs.time.rows, lanes: lanesOf('time'), notes: state.tabs.time.sample ? [] : notesOf('time') } }, customTrades(state.tabs) ? { trades: customTrades(state.tabs) } : {});   // 예시 줄은 올리지 않음
 const cloudSig = () => sigOf($('fileName').value.trim() || '공정초안', $('dday').value, realTabs());
-const schedSig = s => s.id === state.cur ? cloudSig() : sigOf(s.name, s.dday, { day: { rows: s.tabs.day.sample ? [] : s.tabs.day.rows, lanes: s.tabs.day.lanes, notes: s.tabs.day.sample ? [] : s.tabs.day.notes }, time: { rows: s.tabs.time.sample ? [] : s.tabs.time.rows, lanes: s.tabs.time.lanes, notes: s.tabs.time.sample ? [] : s.tabs.time.notes } });
+const schedSig = s => s.id === state.cur ? cloudSig() : sigOf(s.name, s.dday, { day: { rows: s.tabs.day.sample ? [] : s.tabs.day.rows, lanes: s.tabs.day.lanes, notes: s.tabs.day.sample ? [] : s.tabs.day.notes }, time: { rows: s.tabs.time.sample ? [] : s.tabs.time.rows, lanes: s.tabs.time.lanes, notes: s.tabs.time.sample ? [] : s.tabs.time.notes }, trades: s.tabs.trades });
 const hmNow = t => { t = t ? new Date(t) : new Date(); return `${pad(t.getHours())}:${pad(t.getMinutes())}`; };
 const dtTxt = t => { t = new Date(+t || 0); return `${t.getMonth() + 1}/${t.getDate()} ${hmNow(t)}`; };
 const newKey = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -3525,6 +3642,7 @@ function cloudApply(d) {
   pushUndo();
   state.tabs = { day: { rows: cloneRows(d.tabs && d.tabs.day && d.tabs.day.rows), sample: false, lanes: cloneRows(d.tabs && d.tabs.day && d.tabs.day.lanes), notes: cloneRows(d.tabs && d.tabs.day && d.tabs.day.notes) },
     time: { rows: cloneRows(d.tabs && d.tabs.time && d.tabs.time.rows), sample: false, lanes: cloneRows(d.tabs && d.tabs.time && d.tabs.time.lanes), notes: cloneRows(d.tabs && d.tabs.time && d.tabs.time.notes) } };
+  const dtr = customTrades(d.tabs); if (dtr) { state.tabs.trades = dtr; if (!store.get('myTrades', null)) store.set('myTrades', dtr); }   // 저장본의 공종 · 색 (이 기기에 등록한 것이 아직 없으면 새 공정표에서도 쓰게)
   $('fileName').value = String(d.name || '공정초안').slice(0, 40);
   $('dday').value = /^\d{4}-\d{2}-\d{2}$/.test(d.dday || '') ? d.dday : '';
   metaIn(); if (d.slot === '1' || d.slot === '3' || d.slot === 's') state.slot = d.slot;
@@ -3753,7 +3871,7 @@ function viewData(all) {
   metaIn();
   const pick = t => ({ rows: t.sample ? [] : cloneRows(t.rows), sample: false, lanes: cloneRows(t.lanes || []), notes: t.sample ? [] : cloneRows(t.notes || []) });
   const list = (all ? state.scheds : [SC()]).map(s => {
-    const o = { name: s.name, dday: s.dday || '', tab: s.tab, slot: s.slot, tabs: { day: pick(s.tabs.day), time: pick(s.tabs.time) } };
+    const o = { name: s.name, dday: s.dday || '', tab: s.tab, slot: s.slot, tabs: Object.assign({ day: pick(s.tabs.day), time: pick(s.tabs.time) }, customTrades(s.tabs) ? { trades: customTrades(s.tabs) } : {}) };
     if (typeof s.cl.baseRev === 'number' && s.cl.base) { o.rev = s.cl.baseRev; o.mod = schedSig(s) !== s.cl.baseSig; }
     return o;
   });
@@ -3888,7 +4006,7 @@ function init() {
 }
 if (VIEW && VIEW.enc) viewGate(init);
 else { if (VIEW) viewLoad(VIEW.data || {}); init(); }
-window.__vs = { relink, setLink, parseText, parseTimeText, parseEdit, parseEditT, parseDur, parseDurT, state, toTsv, handleSentence, fixName, toDay, iso, mdhm, sel, tsvCells, buildXlsx, drawPng, setTab, setTalk, usedTrades, CL, cloud, cloudBoot, critSet, critIds, lanesOf, notesOf, drawNotes, SC, switchSched, addSched, closeSched, drawTabs, SHIFTS, store, cloudOpenMissing, VIEW, SELF, viewData, viewHtml, encView, decView,
+window.__vs = { relink, setLink, parseText, parseTimeText, parseEdit, parseEditT, parseDur, parseDurT, state, toTsv, handleSentence, fixName, toDay, iso, mdhm, sel, tsvCells, buildXlsx, drawPng, setTab, setTalk, usedTrades, CL, cloud, cloudBoot, critSet, critIds, lanesOf, notesOf, drawNotes, SC, switchSched, addSched, closeSched, drawTabs, SHIFTS, store, cloudOpenMissing, VIEW, SELF, viewData, viewHtml, encView, decView, TRADES, DEF_TRADES, syncTrades, openTrades, customTrades, sigOf, realTabs,
   rowsFromCells: l => DAYM.fromCells(l), timeFromCells: l => TIMEM.fromCells(l) };
 })();
 </script>
