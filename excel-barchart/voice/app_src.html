@@ -156,8 +156,14 @@ button { cursor: pointer; }
 .stab .k { flex: none; font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 5px; border-radius: 3px; background: var(--accent-soft); color: var(--accent); }
 .stab .x { border: 0; background: none; color: var(--ink-3); padding: 6px 9px 6px 0; font-size: 16px; line-height: 1; }
 .stab .x:hover { color: var(--rec); }
+.stab .ed { border: 0; background: none; color: var(--ink-3); padding: 6px 6px 6px 0; font-size: 15px; line-height: 1; font-weight: 700; letter-spacing: -1px; }
+.stab .ed:hover { color: var(--ink); }
+#renSplitBox { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 8px 10px; border-radius: 6px; background: var(--accent-soft); }
+#renSplitBox[hidden] { display: none; }
+#renSplitBox input { margin-top: 2px; }
 .stabs .plus { flex: none; border: 1.5px dashed var(--rule); border-bottom: 0; border-radius: 7px 7px 0 0; background: none; padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .stabs .plus:hover { color: var(--ink); border-color: var(--ink-3); }
+.dlg [hidden] { display: none !important; }
 .dlg .frow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 .dlg .frow > b { flex: none; width: 64px; font-weight: 600; }
 .dlg .frow input[type="text"] { flex: 1; min-width: 160px; height: 34px; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface); padding: 0 9px; color: var(--ink); }
@@ -317,7 +323,7 @@ button { cursor: pointer; }
 /* 조회용 파일 (window.__VIEW 가 있는 파일) : 보기만 */
 .rochip { flex: none; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
 .ro #mic, .ro #live, .ro #talkBtn, .ro #xlsmBtn, .ro #sayPanel, .ro .addrow, .ro #undoBtn, .ro #sample, .ro .out, .ro #saveFile, .ro label[for="printMode"], .ro #openFile,
-.ro #cloudSave, .ro #cloudBtn, .ro #viewBtn, .ro #saved, .ro #cloudState, .ro .keep-note, .ro #stabs .x, .ro #stabs .plus, .ro .lhint, .ro #tradeBtn { display: none !important; }
+.ro #cloudSave, .ro #cloudBtn, .ro #viewBtn, .ro #saved, .ro #cloudState, .ro .keep-note, .ro #stabs .x, .ro #stabs .ed, .ro #stabs .plus, .ro .lhint, .ro #tradeBtn { display: none !important; }
 .ro .top { gap: 10px; }
 .ro .sheet input, .ro .sheet select, .ro .keep input { pointer-events: none; }
 .ro .row .grip, .ro .row .c-del > *, .ro .lcells .ldel { visibility: hidden; }
@@ -490,7 +496,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.11</span>
+    <span class="ver">v1.12</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -643,10 +649,23 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     <h3>새 공정표</h3>
     <p>공정표를 하나 더 만듭니다. 지금 공정표는 그대로 남고 위쪽 탭으로 오갑니다. 클라우드 저장(REV)도 공정표마다 따로 셉니다.</p>
     <div class="frow"><b>공사명</b><input id="schedName" type="text" maxlength="40" spellcheck="false" placeholder="예) 2전로 대수리"></div>
-    <div class="frow"><b>단위</b><div class="seg" id="schedKind"><button type="button" data-k="day" aria-pressed="true">일 단위</button><button type="button" data-k="time" aria-pressed="false">시간 단위</button></div></div>
+    <div class="frow"><b>시작</b><div class="seg" id="schedFrom"><button type="button" data-f="blank" aria-pressed="true">빈 공정표</button><button type="button" data-f="copy" aria-pressed="false">지금 공정표 복제</button></div></div>
+    <div class="frow" id="schedKindBox"><b>단위</b><div class="seg" id="schedKind"><button type="button" data-k="day" aria-pressed="true">일 단위</button><button type="button" data-k="time" aria-pressed="false">시간 단위</button></div></div>
     <div class="frow" id="schedSlotBox" hidden><b>시간 칸</b><div class="seg" id="schedSlot"><button type="button" data-s="1" aria-pressed="true">1시간</button><button type="button" data-s="3" aria-pressed="false">3시간</button><button type="button" data-s="s" aria-pressed="false">주간 · 야간 · 철야</button></div></div>
-    <p style="font-size:12.5px;color:var(--ink-3);margin:0">단위와 칸은 만든 뒤에도 표 위의 단추로 바꿀 수 있습니다. 주간 08~17시 · 야간 17~22시 · 철야 22~익일 08시.</p>
+    <p id="schedCopyInfo" style="font-size:12.5px;color:var(--ink-3);margin:0" hidden></p>
+    <p id="schedKindInfo" style="font-size:12.5px;color:var(--ink-3);margin:0">단위와 칸은 만든 뒤에도 표 위의 단추로 바꿀 수 있습니다. 주간 08~17시 · 야간 17~22시 · 철야 22~익일 08시.</p>
     <div class="acts"><button class="ghost" type="button" id="schedCancel">취소</button><button class="primary" type="submit" style="font-size:14px;padding:7px 16px">만들기</button></div>
+  </form>
+</dialog>
+<dialog id="renDlg">
+  <form class="dlg" id="renForm">
+    <h3>공정표 이름 바꾸기 · 복제</h3>
+    <div class="frow"><b>이름</b><input id="renName" type="text" maxlength="40" spellcheck="false"></div>
+    <p id="renLink" style="font-size:12.5px;color:var(--ink-3);margin:0"></p>
+    <label id="renSplitBox" hidden><input type="checkbox" id="renSplit" checked><span>다른 탭 「<b id="renTwin"></b>」와 같은 클라우드 공정에 이어져 있습니다. 이 탭을 <b>따로 된 공정</b>으로 나눕니다 (다음 [클라우드에 저장] 때 REV0 부터).</span></label>
+    <p style="font-size:12.5px;color:var(--ink-3);margin:0">[복제] 는 지금 공정표(일 단위 · 시간 단위 · 일정 줄 · 메모 · 공종 색)를 그대로 복사해 새 탭을 만듭니다. 이름을 바꿔 두면 그 이름으로, 그대로 두면 「… 사본」으로 만듭니다. 원본은 바뀌지 않습니다.</p>
+    <p id="renMsg" class="msg" style="color:var(--rec);font-size:13px;margin:0;min-height:1em"></p>
+    <div class="acts"><button class="ghost" type="button" id="renCancel">취소</button><button class="ghost" type="button" id="renCopy">복제해서 새 탭</button><button class="primary" type="submit" style="font-size:14px;padding:7px 16px">이름 바꾸기</button></div>
   </form>
 </dialog>
 <dialog id="saveDlg">
@@ -2572,7 +2591,7 @@ $('seedReset').addEventListener('click', () => {
 $('clearSample').addEventListener('click', () => { pushUndo(); state.rows = []; state.sample = false; sel.id = null; sel.field = null; renderAll(); save(); showMode(); $('sayInput').focus(); });
 $('undoBtn').addEventListener('click', doUndo);
 document.addEventListener('keydown', ev => {
-  const dlg = $('dict').open || $('imp').open || $('tradeDlg').open, tag = document.activeElement.tagName;
+  const dlg = $('dict').open || $('imp').open || $('tradeDlg').open || $('renDlg').open || $('schedDlg').open, tag = document.activeElement.tagName;
   if (ev.key === 'Escape' && noteCur) { closeNoteEd(false); return; }
   if (ev.key === 'Escape' && markCur) { closeMarkEd(false); return; }
   if (ev.key === 'Escape' && !$('menu').hidden) { closeMenu(); return; }
@@ -2639,6 +2658,7 @@ function drawTabs() {
   $('stabs').innerHTML = state.scheds.map(s => {
     const on = s.id === state.cur, rev = typeof s.cl.baseRev === 'number' && s.cl.base ? 'REV' + s.cl.baseRev : '';
     return `<div class="stab" role="tab" aria-selected="${on}" data-sid="${s.id}"><button class="nm" type="button" title="${esc(s.name)} · ${s.tab === 'time' ? '시간 단위' : '일 단위'}${rev ? ' · ' + rev : ''}"><i class="k">${s.tab === 'time' ? '시간' : '일'}</i><span>${esc(s.name)}</span>${rev ? `<small>${rev}</small>` : ''}</button>`
+      + (on && !VIEW ? `<button class="ed" type="button" title="이름 바꾸기 · 복제" aria-label="${esc(s.name)} 이름 바꾸기 · 복제">⋯</button>` : '')
       + (on && many ? `<button class="x" type="button" title="이 공정표 탭 닫기 (클라우드에 저장한 것은 남습니다)" aria-label="${esc(s.name)} 탭 닫기">×</button>` : '') + '</div>';
   }).join('') + '<button class="plus" type="button" id="newSched" title="공정표를 하나 더 만듭니다 (일 단위 · 시간 단위)">+ 새 공정표</button>';
 }
@@ -2660,6 +2680,56 @@ function addSched(name, tab, slot) {
   saveSched(); showSched();
   return s;
 }
+const autoName = n => /^(공정표 \d+|공정초안)$/.test(n);    // 이름을 따로 안 정한 공정표
+function uniqName(n, except) {                            // 다른 탭과 겹치지 않는 이름 (…, … 2, … 3)
+  n = String(n || '').trim().slice(0, 40) || '공정초안';
+  const used = x => state.scheds.some(s => s.id !== except && s.name === x);
+  if (!used(n)) return n;
+  for (let k = 2; ; k++) { const t = ` ${k}`, c = n.slice(0, 40 - t.length) + t; if (!used(c)) return c; }
+}
+function copySched(name) {                                // 지금 공정표를 통째로 복사한 새 탭 (클라우드와는 아직 이어지지 않음)
+  metaIn(); saveSched();
+  const src = SC(), s = mkSched(name, src.tab, src.slot);
+  s.dday = src.dday || ''; s.tabs = JSON.parse(JSON.stringify(src.tabs));
+  state.scheds.splice(state.scheds.indexOf(src) + 1, 0, s); state.cur = s.id;
+  saveSched(); showSched();
+  const el = $('stabs').querySelector('.stab[aria-selected="true"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  return s;
+}
+const schedNm = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+function openRen() {
+  if (VIEW) return;
+  metaIn();
+  const s = SC(), twin = s.cl.proj ? state.scheds.find(x => x.id !== s.id && x.cl.proj === s.cl.proj) : null;
+  $('renName').value = s.name; $('renMsg').textContent = '';
+  $('renLink').textContent = s.cl.base ? `클라우드 저장본(${typeof s.cl.baseRev === 'number' ? 'REV' + s.cl.baseRev : '저장본'})에 이어져 있습니다. 이름을 바꾸면 다음 [클라우드에 저장] 때 새 이름으로 다음 REV 가 저장됩니다. 앞선 저장본은 그대로입니다.` : '아직 클라우드에 저장하지 않은 공정표입니다.';
+  $('renSplitBox').hidden = !twin; $('renSplit').checked = !!twin; $('renTwin').textContent = twin ? twin.name : '';
+  if ($('renDlg').showModal) $('renDlg').showModal(); else $('renDlg').setAttribute('open', '');
+  $('renName').focus(); $('renName').select();
+}
+const closeRen = () => { if ($('renDlg').close) $('renDlg').close(); else $('renDlg').removeAttribute('open'); };
+$('renCancel').addEventListener('click', closeRen);
+$('renName').addEventListener('input', () => { $('renMsg').textContent = ''; });
+$('renForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const s = SC(), nm = schedNm($('renName').value), split = !$('renSplitBox').hidden && $('renSplit').checked;
+  if (!nm) { $('renMsg').textContent = '이름을 넣어 주세요.'; $('renName').focus(); return; }
+  if (state.scheds.some(x => x.id !== s.id && x.name === nm)) { $('renMsg').textContent = `다른 탭에 「${nm}」가 이미 있습니다. 다른 이름을 넣어 주세요.`; $('renName').focus(); $('renName').select(); return; }
+  if (nm === s.name && !split) { closeRen(); return; }
+  const old = s.name;
+  $('fileName').value = nm; metaIn();
+  if (split) setBase(null, null, s);                          // 같은 클라우드 공정에서 떼어 냄 → 다음 저장은 새 공정 REV0
+  saveMeta(); drawTabs(); save(); closeRen();
+  toast((nm !== old ? `「${old}」 → 「${nm}」로 이름을 바꿨습니다.` : '') + (split ? ' 이 탭은 따로 된 공정이 되었습니다. [클라우드에 저장]하면 REV0 로 저장됩니다.' : ''));
+});
+$('renCopy').addEventListener('click', () => {
+  const s = SC(); let nm = schedNm($('renName').value);
+  if (!nm || nm === s.name) nm = uniqName(s.name.slice(0, 37) + ' 사본');
+  else if (state.scheds.some(x => x.name === nm)) { $('renMsg').textContent = `다른 탭에 「${nm}」가 이미 있습니다. 복제본에 쓸 다른 이름을 넣어 주세요.`; $('renName').focus(); $('renName').select(); return; }
+  closeRen();
+  const from = s.name, c = copySched(nm);
+  toast(`「${from}」를 복제해 「${c.name}」 탭을 만들었습니다. 원본은 그대로입니다. 복제본은 [클라우드에 저장]하면 새 공정 REV0 으로 저장됩니다.`);
+});
 /* ───────── 공종 관리 : 이름 · 색을 직접 등록 ───────── */
 let trEdit = [];                                          // [{ o(원래 이름), t, c }]
 const tradeUse = () => { const n = {}; ['day', 'time'].forEach(k => { if (!state.tabs[k].sample) state.tabs[k].rows.forEach(r => { if (r.trade) n[r.trade] = (n[r.trade] || 0) + 1; }); }); return n; };
@@ -2738,12 +2808,20 @@ function closeSched(id) {
 $('stabs').addEventListener('click', ev => {
   if (ev.target.closest('#newSched')) { openSchedDlg(); return; }
   const tabEl = ev.target.closest('.stab'); if (!tabEl) return;
-  if (ev.target.closest('.x')) closeSched(tabEl.dataset.sid); else switchSched(tabEl.dataset.sid);
+  if (ev.target.closest('.x')) closeSched(tabEl.dataset.sid); else if (ev.target.closest('.ed')) openRen(); else switchSched(tabEl.dataset.sid);
 });
-$('stabs').addEventListener('dblclick', ev => { if (ev.target.closest('.stab .nm')) { $('fileName').focus(); $('fileName').select(); } });   // 이름은 아래 [공사명] 칸에서
-let newKind = 'day', newSlot = '1';
+$('stabs').addEventListener('dblclick', ev => { const el = ev.target.closest('.stab'); if (el && ev.target.closest('.nm') && el.dataset.sid === state.cur) openRen(); });   // 탭 이름을 두 번 누르면 이름 바꾸기 · 복제
+let newKind = 'day', newSlot = '1', newFrom = 'blank';
+function schedFromShow() {
+  const copy = newFrom === 'copy';
+  press($('schedFrom'), x => x.dataset.f === newFrom);
+  $('schedKindBox').hidden = copy; $('schedSlotBox').hidden = copy || newKind !== 'time'; $('schedKindInfo').hidden = copy; $('schedCopyInfo').hidden = !copy;
+  if (copy) { metaIn(); $('schedCopyInfo').textContent = `지금 공정표 「${SC().name}」를 그대로 복사해 시작합니다 (일정 줄 · 메모 · 공종 색 포함, 원본은 그대로). 이름을 비워 두면 「${SC().name} 사본」이 됩니다.`; }
+}
+$('schedFrom').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; newFrom = b.dataset.f; schedFromShow(); });
 function openSchedDlg() {
-  newKind = 'day'; newSlot = '1';
+  newKind = 'day'; newSlot = '1'; newFrom = 'blank';
+  schedFromShow();
   $('schedName').value = ''; press($('schedKind'), x => x.dataset.k === newKind); press($('schedSlot'), x => x.dataset.s === newSlot); $('schedSlotBox').hidden = true;
   if ($('schedDlg').showModal) $('schedDlg').showModal(); else $('schedDlg').setAttribute('open', '');
   $('schedName').focus();
@@ -2753,9 +2831,15 @@ $('schedSlot').addEventListener('click', ev => { const b = ev.target.closest('bu
 $('schedCancel').addEventListener('click', () => $('schedDlg').close());
 $('schedForm').addEventListener('submit', ev => {
   ev.preventDefault();
-  const nm = $('schedName').value.trim() || `공정표 ${state.scheds.length + 1}`;
+  const typed = schedNm($('schedName').value);
+  if (typed && state.scheds.some(x => x.name === typed)) { toast(`다른 탭에 「${typed}」가 이미 있습니다. 다른 이름을 넣어 주세요.`); $('schedName').focus(); $('schedName').select(); return; }
   $('schedDlg').close();
-  const s = addSched(nm, newKind, newSlot);
+  if (newFrom === 'copy') {
+    metaIn(); const from = SC().name, c = copySched(typed || uniqName(from.slice(0, 37) + ' 사본'));
+    toast(`「${from}」를 복제해 새 공정표 「${c.name}」를 만들었습니다. 원본은 그대로입니다. [클라우드에 저장]하면 새 공정 REV0 으로 저장됩니다.`);
+    return;
+  }
+  const s = addSched(typed || uniqName(`공정표 ${state.scheds.length + 1}`), newKind, newSlot);
   toast(`새 공정표 「${s.name}」(${newKind === 'time' ? '시간 단위' : '일 단위'})를 만들었습니다. 마이크를 누르고 말하거나 [+ 줄 추가]로 시작하세요.`);
 });
 document.querySelector('.tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && b.dataset.tab !== state.tab) setTab(b.dataset.tab); });
@@ -3725,6 +3809,18 @@ $('cloudList').addEventListener('click', async ev => {
       if (tabOf) switchSched(tabOf.id); else addSched(e.name, 'day');
       try { await cloudOpen(e, `${revTxt(e) ? revTxt(e) + ' (' + dtTxt(e.at) + ')' : dtTxt(e.at) + ' 저장본'} 을 「${e.name}」 탭에 열었습니다.`); cloudMark(); $('cloudDlg').close(); }
       catch (err) { $('cloudMsg').textContent = '그 저장본을 열지 못했습니다.'; cloudDraw(); }
+      return;
+    }
+    const twin = !cloud.proj && state.scheds.find(s => s.id !== state.cur && s.cl.proj === e.proj);
+    if (twin) {                                                 // 그 공정은 다른 탭에 이미 열려 있음 → 이 빈 탭에는 사본으로 (같은 공정에 두 탭이 이어지지 않게)
+      cloudArm = { key: null, t: 0 };
+      const keep = SC().name;
+      try {
+        await cloudOpen(e);
+        const nm = uniqName(autoName(keep) ? String(e.name || '공정').slice(0, 37) + ' 사본' : keep, state.cur);
+        setBase(null, null); $('fileName').value = nm; metaIn(); saveMeta(); drawTabs(); save(); cloudMark(); $('cloudDlg').close();
+        toast(`이 공정은 다른 탭 「${twin.name}」에 이미 열려 있어서, 이 탭에는 ${revTxt(e) || '저장본'} 의 사본 「${nm}」로 열었습니다. [클라우드에 저장]하면 새 공정 REV0 이 됩니다. 이름은 탭의 ⋯ 에서 바꿉니다.`);
+      } catch (err) { $('cloudMsg').textContent = '그 저장본을 열지 못했습니다.'; cloudDraw(); }
       return;
     }
     if (cloudDirty() && !armed) { cloudArm = { key: 'o' + id, t: Date.now() }; b.textContent = '저장 안 한 변경이 있습니다 · 한 번 더 누르면 엽니다'; return; }
