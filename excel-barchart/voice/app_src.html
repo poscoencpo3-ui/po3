@@ -419,6 +419,19 @@ button { cursor: pointer; }
 
 /* ── 용어 사전 ── */
 dialog { border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 0; width: min(560px, calc(100% - 32px)); box-shadow: var(--lift); }
+#prtDlg { width: min(780px, calc(100% - 32px)); }
+.prt .seg button { min-width: 38px; }
+.prt .frow > b { width: 78px; }
+.prt .frow input[type="date"] { height: 32px; border: 1px solid var(--rule); border-radius: 5px; background: var(--surface); color: var(--ink); padding: 0 6px; }
+.prt-info { font-size: 13.5px !important; color: var(--ink) !important; font-weight: 600; }
+.prt-info small { display: block; font-weight: 400; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.prt-info .warn { color: var(--rec); }
+.prt-prev { display: flex; flex-wrap: wrap; gap: 10px; max-height: 330px; overflow: auto; padding: 10px; border-radius: 8px; background: var(--surface-2); }
+.prt-prev .paper { position: relative; flex: none; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.prt-prev .paper canvas { position: absolute; }
+.prt-prev .paper span { position: absolute; right: 4px; bottom: 2px; font-size: 10.5px; color: #8894a1; font-family: var(--mono); }
+.prt-prev p { align-self: center; }
+.ro #prtDlg input::-webkit-calendar-picker-indicator { display: block; }
 dialog::backdrop { background: rgba(10, 16, 22, .45); }
 .dlg { padding: 18px 20px; display: grid; gap: 12px; }
 .dlg h3 { margin: 0; font-size: 16px; }
@@ -496,7 +509,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.12</span>
+    <span class="ver">v1.13</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -576,6 +589,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     <label class="fname" for="dday">D-DAY 기준일 <input id="dday" type="date" title="넣으면 엑셀 공정표의 날짜 위에 D+1, D+2 … 줄이 생깁니다 (기준일 = D+1). 비워 두면 없음"></label>
     <button class="ghost" type="button" id="openFile" title="이 컴퓨터에 내려받아 둔 엑셀 공정표 파일(.xlsx)을 엽니다">PC 파일 열기</button>
     <button class="ghost" type="button" id="savePng">그림으로 저장 (.png)</button>
+    <button class="ghost strong" type="button" id="prtBtn" title="지금 보는 공정표를 A3 가로 PDF 로 만듭니다. 기간이 길면 여러 장에 나눠, 장마다 작업내용 칸과 머리글을 다시 넣습니다">A3 인쇄 (PDF)</button>
     <button class="ghost" type="button" id="viewBtn" title="지금 공정표를 담은 보기 전용 파일을 만듭니다. 받은 사람은 볼 수만 있고 고칠 수 없습니다 (암호를 걸 수 있음)">조회용 파일 내보내기 (.html)</button>
     <button class="ghost strong" type="button" id="cloudSave" hidden title="지금 공정을 새 저장본으로 클라우드에 남깁니다. 앞서 저장한 것은 그대로 남습니다">클라우드에 저장</button>
     <button class="ghost" type="button" id="cloudBtn" hidden title="저장해 둔 저장본을 보고, 골라서 엽니다">저장 이력 · 열기</button>
@@ -655,6 +669,20 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     <p id="schedCopyInfo" style="font-size:12.5px;color:var(--ink-3);margin:0" hidden></p>
     <p id="schedKindInfo" style="font-size:12.5px;color:var(--ink-3);margin:0">단위와 칸은 만든 뒤에도 표 위의 단추로 바꿀 수 있습니다. 주간 08~17시 · 야간 17~22시 · 철야 22~익일 08시.</p>
     <div class="acts"><button class="ghost" type="button" id="schedCancel">취소</button><button class="primary" type="submit" style="font-size:14px;padding:7px 16px">만들기</button></div>
+  </form>
+</dialog>
+<dialog id="prtDlg">
+  <form class="dlg prt" id="prtForm">
+    <h3>A3 인쇄 (PDF)</h3>
+    <p>지금 보는 공정표(<b id="prtWhat"></b>)를 <b>A3 가로</b> PDF 로 만듭니다. 기간이 길면 가로로 여러 장에 나누고, 장마다 작업내용 칸과 날짜 · 시간 머리글, 일정 줄을 다시 넣습니다. 글씨 크기는 장 수와 관계없이 일정하게 둡니다.</p>
+    <div class="frow"><b>가로 장 수</b><div class="seg" id="prtN"><button type="button" data-n="auto" aria-pressed="true">자동</button><button type="button" data-n="1" aria-pressed="false">1</button><button type="button" data-n="2" aria-pressed="false">2</button><button type="button" data-n="3" aria-pressed="false">3</button><button type="button" data-n="4" aria-pressed="false">4</button><button type="button" data-n="6" aria-pressed="false">6</button></div></div>
+    <div class="frow"><b>세로</b><div class="seg" id="prtV"><button type="button" data-v="fit" aria-pressed="true">한 장에 맞추기</button><button type="button" data-v="split" aria-pressed="false">나눠서 크게</button></div></div>
+    <div class="frow"><b>기간</b><input type="date" id="prtFrom" aria-label="인쇄 시작일"> ~ <input type="date" id="prtTo" aria-label="인쇄 끝날"><button class="ghost" type="button" id="prtAll">전체 기간</button></div>
+    <div class="frow"><b>줄 · 장</b><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="prtFold"> <span id="prtFoldLbl">세부작업 접기 (작업항목까지만)</span></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="prtSkip"> 작업이 없는 빈 장 빼기</label></div>
+    <p class="prt-info" id="prtInfo"></p>
+    <div class="prt-prev" id="prtPrev" aria-label="장 미리 보기"></div>
+    <p style="font-size:12.5px;color:var(--ink-3)">PDF 를 열어 인쇄할 때 용지 <b>A3 · 가로</b>, 배율은 <b>실제 크기(100%)</b>로 하세요. 「페이지에 맞춤」으로 해도 거의 같습니다.</p>
+    <div class="acts"><button class="ghost" type="button" id="prtCancel">닫기</button><button class="primary" type="submit" id="prtGo" style="font-size:14px;padding:7px 16px">PDF 받기</button></div>
   </form>
 </dialog>
 <dialog id="renDlg">
@@ -750,7 +778,7 @@ const SELF = VIEW ? null : (() => {
 })();
 if (VIEW) {                                                 // 보기 전용 : 고치는 동작은 프로그램에 닿기 전에 막음 (보기를 바꾸는 단추만 통과)
   document.documentElement.classList.add('ro');
-  const OKSEL = '#gate, #stabs .nm, #tabDay, #tabTime, #fold, #slot, #zoom, #barMode, #critBtn, #savePng, a[download], .hrow .rz';   // a[download] = 그림 저장이 만드는 내려받기 고리, .rz = 칸 너비 조절 (보기만 바뀜)
+  const OKSEL = '#gate, #stabs .nm, #tabDay, #tabTime, #fold, #slot, #zoom, #barMode, #critBtn, #savePng, #prtBtn, #prtDlg, a[download], .hrow .rz';   // a[download] = 그림 저장이 만드는 내려받기 고리, .rz = 칸 너비 조절 (보기만 바뀜)
   ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'auxclick', 'contextmenu', 'input', 'change', 'beforeinput', 'paste', 'cut', 'drop', 'dragstart', 'dragenter', 'dragover'].forEach(type =>
     document.addEventListener(type, ev => {
       const t = ev.target;
@@ -760,7 +788,7 @@ if (VIEW) {                                                 // 보기 전용 : �
     }, true));
   document.addEventListener('keydown', ev => {
     const t = ev.target, mod = ev.ctrlKey || ev.metaKey;
-    if (t && t.closest && t.closest('#gate')) return;
+    if (t && t.closest && t.closest('#gate, #prtDlg')) return;
     if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) { ev.stopImmediatePropagation(); if (ev.key !== 'Tab' && !(mod && /^[cap]$/i.test(ev.key))) ev.preventDefault(); return; }
     if (ev.key === 'Delete' || ev.key === 'Backspace' || (mod && /^[zy]$/i.test(ev.key))) ev.stopImmediatePropagation();
   }, true);
@@ -2591,7 +2619,7 @@ $('seedReset').addEventListener('click', () => {
 $('clearSample').addEventListener('click', () => { pushUndo(); state.rows = []; state.sample = false; sel.id = null; sel.field = null; renderAll(); save(); showMode(); $('sayInput').focus(); });
 $('undoBtn').addEventListener('click', doUndo);
 document.addEventListener('keydown', ev => {
-  const dlg = $('dict').open || $('imp').open || $('tradeDlg').open || $('renDlg').open || $('schedDlg').open, tag = document.activeElement.tagName;
+  const dlg = $('dict').open || $('imp').open || $('tradeDlg').open || $('renDlg').open || $('schedDlg').open || $('prtDlg').open, tag = document.activeElement.tagName;
   if (ev.key === 'Escape' && noteCur) { closeNoteEd(false); return; }
   if (ev.key === 'Escape' && markCur) { closeMarkEd(false); return; }
   if (ev.key === 'Escape' && !$('menu').hidden) { closeMenu(); return; }
@@ -3450,13 +3478,17 @@ $('openInput').addEventListener('change', () => { const f = $('openInput').files
 $('fileName').addEventListener('change', () => { metaIn(); saveMeta(); drawTabs(); cloudMark(); });
 
 /* 그림 : 지금 보이는 탭의 표와 바차트를 밝은 색으로 다시 그림 */
-function drawPng() {
-  const T = M.key === 'time', range = rangeWithMarks();    // 그림은 작업 범위(와 일정 표시)까지만
-  const vis = []; state.rows.forEach((r, i) => { if (!(folded() && r.lvl === M.leaf) && (!CVIS || CVIS.has(i))) vis.push(i); });
+const visRows = fold => { const v = []; state.rows.forEach((r, i) => { if (!(fold && r.lvl === M.leaf) && (!CVIS || CVIS.has(i))) v.push(i); }); return v; };
+/* o (A3 인쇄의 한 장) : { range, vis, dw, rh, sc, fold, page } — 없으면 화면 그대로 한 장 */
+function drawPng(o) {
+  o = o || {};
+  const T = M.key === 'time', range = o.range || rangeWithMarks();    // 그림은 작업 범위(와 일정 표시)까지만
+  const FOLD = o.fold != null ? o.fold : folded(), CLIP = !!o.range;    // 장으로 나눌 때는 그 기간 밖으로 나간 바 · 글을 잘라 냄
+  const vis = o.vis || visRows(FOLD);
   const C = { ink: '#17212c', ink2: '#536070', ink3: '#8894a1', rule: '#d3d9e0', rule2: '#e7ebef', head: '#dce8f4', cat: '#e3edf8', wk: '#fbf5dd', night: '#f1f3f5', sat: '#1b6cc2', sun: '#cf3d2e' };
-  const W1 = 240, W2 = T ? 92 : 62, W3 = T ? 46 : 40, W4 = T ? 92 : 62, L = W1 + W2 + W3 + W4, pad0 = 18, titleH = 46, hh = 22, rh = 36;
+  const W1 = 240, W2 = T ? 92 : 62, W3 = T ? 46 : 40, W4 = T ? 92 : 62, L = W1 + W2 + W3 + W4, pad0 = 18, titleH = 46, hh = 22, rh = o.rh || 36, R = rh / 36;
   const unit = T ? slotMin() : 1, cells = range.len / unit, SH = T && isShift();   // 한 칸(하루 · 시간 칸)의 수
-  const dw = Math.max(T ? 10 : 8, Math.min(state.dw, Math.floor((7000 - L) / cells))), p = dw / unit;
+  const dw = o.dw || Math.max(T ? 10 : 8, Math.min(state.dw, Math.floor((7000 - L) / cells))), p = dw / unit;
   const ddP = !T ? ddayOf() : null, hd = ddP != null ? 15 : 0;   // 날짜 밑 D-DAY 줄
   const LN = lanesOf(), lnH = 22, lnS = 13, xt = pad0 + L;         // 그 밑 일정 · 메모 줄 (글이 겹치면 줄이 아래로 늘어남)
   const X = v => xt + (v - range.a) * p, mcx = v => X(v) + (T ? 0 : dw / 2);
@@ -3464,8 +3496,8 @@ function drawPng() {
   const LAY = LN.map(ln => laneLayout(ln.marks.filter(m => !(markEnd(m) < range.a || m.s >= range.a + range.len)), m => mcx(m.s), m => mcx(markEnd(m)), t => meas.measureText(t).width + 3));
   const lnY = []; let hx = hd; LAY.forEach(l => { lnY.push(hx); hx += lnH + l.n * lnS; });
   const TW = cells * dw, W = pad0 * 2 + L + TW, Hh = pad0 * 2 + titleH + hh * 2 + hx + rh * vis.length;
-  const sc = (W * 2 > 16000 || Hh * 2 > 16000) ? 1 : 2;
-  const cv = document.createElement('canvas'); cv.width = W * sc; cv.height = Hh * sc;
+  const sc = o.sc || ((W * 2 > 16000 || Hh * 2 > 16000) ? 1 : 2);
+  const cv = document.createElement('canvas'); cv.width = Math.round(W * sc); cv.height = Math.round(Hh * sc); cv.cssW = W; cv.cssH = Hh;
   const g = cv.getContext('2d'); g.scale(sc, sc);
   const font = (s, w) => { g.font = `${w || 400} ${s}px "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`; };
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh);
@@ -3475,6 +3507,7 @@ function drawPng() {
   let a = null, b = null; state.rows.forEach(r => { if (r.s != null && r.d) { const e = M.endOf(r); a = a == null ? r.s : Math.min(a, r.s); b = b == null ? e : Math.max(b, e); } });
   font(11.5); g.fillStyle = C.ink2;
   g.fillText((a != null ? M.sumTxt(a, b) + ' · ' : '') + `작성 ${iso(todayDay)} · 초안`, x0, pad0 + 38);
+  if (o.page) { g.textAlign = 'right'; font(13, 700); g.fillStyle = C.ink; g.fillText(o.page[0], x0 + L + TW, pad0 + 20); font(11.5); g.fillStyle = C.ink2; g.fillText(o.page[1], x0 + L + TW, pad0 + 38); g.textAlign = 'left'; }
   g.fillStyle = C.head; g.fillRect(x0, y0, L + TW, hh * 2 + hx);
   // 바탕 : 주말(일 단위) · 야간(시간 단위)
   if (T) {
@@ -3546,6 +3579,7 @@ function drawPng() {
     font(11.5, 600); g.fillStyle = C.ink; g.textAlign = 'left'; g.fillText(ln.name, x0 + 24, y + lnH / 2);
     const dia = (cx, cy) => { g.fillStyle = col; g.beginPath(); g.moveTo(cx, cy - 5.5); g.lineTo(cx + 5.5, cy); g.lineTo(cx, cy + 5.5); g.lineTo(cx - 5.5, cy); g.closePath(); g.fill(); };
     dia(x0 + 13, y + lnH / 2);
+    if (CLIP) { g.save(); g.beginPath(); g.rect(xt, y, TW, H); g.clip(); }
     lay.ms.forEach(m => {                                     // 아래 줄로 내려간 글의 이음선 (글보다 먼저)
       const q = lay.pos[m.id]; if (q.L < 2 || q.lim === 0) return;
       g.strokeStyle = col; g.globalAlpha = .6; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(mcx(m.s)) + .5, y + 17); g.lineTo(Math.round(mcx(m.s)) + .5, y + 19 + (q.L - 1) * lnS); g.stroke(); g.globalAlpha = 1;
@@ -3559,6 +3593,7 @@ function drawPng() {
       if (q.L) { g.fillStyle = '#f5f7f9'; g.fillRect(q.x - 2, ty - lnS / 2, g.measureText(t).width + 4, lnS); }
       g.fillStyle = C.ink; g.fillText(t, q.x, ty);
     });
+    if (CLIP) g.restore();
   });
   font(11.5, 600); g.fillStyle = C.ink;
   g.fillText('작업내용', x0 + 10, y0 + hh); g.textAlign = 'center';
@@ -3567,14 +3602,17 @@ function drawPng() {
   function clipT(t, w) { return clip(t, w); }
   function clip(t, w) { if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
   const bar = (r, y, clr, maxW) => {
-    const bx = X(r.s), bw = r.d * p, ly = y + 25, lim = maxW ? maxW * p / M.ppu() : 0;
+    const bx = X(r.s), bw = r.d * p, ly = y + 25 * R, lim = maxW ? maxW * p / M.ppu() : 0, tx = Math.max(bx, xt);
+    if (CLIP && (bx + bw <= xt + .5 || bx >= xt + TW - .5)) return;          // 이 장 기간 밖의 바
     if (CRIT.has(r.id)) { g.fillStyle = 'rgba(207, 61, 46, .18)'; g.fillRect(bx, y + 1, bw, rh - 2); }
     g.strokeStyle = clr; g.lineWidth = 3; g.beginPath(); g.moveTo(bx, ly); g.lineTo(bx + bw, ly); g.stroke();
     [bx, bx + bw].forEach(cx => { g.beginPath(); g.arc(cx, ly, 4.5, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.8; g.stroke(); });
     font(11.5); g.fillStyle = C.ink; g.textBaseline = 'alphabetic';
     const nm = lim ? clip(r.name, lim) : r.name, tw = g.measureText(nm).width;
-    g.fillText(nm, bx + 7, y + 17);
-    if (!lim || tw + 34 < lim) { font(9.5); g.fillStyle = C.ink3; g.fillText(M.durTxt(r.d), bx + 13 + tw, y + 17); }
+    let lx = tx + 7;
+    if (CLIP) { font(9.5); const all = tw + 6 + g.measureText(M.durTxt(r.d)).width; if (lx + all > xt + TW - 4) lx = Math.max(xt + 4, xt + TW - 4 - all); font(11.5); g.fillStyle = C.ink; }   // 장 오른쪽 끝에서 글이 잘리지 않게 왼쪽으로
+    g.fillText(nm, lx, y + 17 * R);
+    if (!lim || tw + 34 < lim) { font(9.5); g.fillStyle = C.ink3; g.fillText(M.durTxt(r.d), lx + 6 + tw, y + 17 * R); }
     g.textBaseline = 'middle';
   };
   vis.forEach((ri, k) => {
@@ -3588,15 +3626,18 @@ function drawPng() {
       g.fillText(M.fmt(s), x0 + W1 + W2 / 2, y + rh / 2); g.fillText(M.durNum(e - s + M.inc), x0 + W1 + W2 + W3 / 2, y + rh / 2); g.fillText(M.fmt(e), x0 + W1 + W2 + W3 + W4 / 2, y + rh / 2); g.textAlign = 'left';
     }
     const clr = j => (state.barMode === 'trade' && TRADES[effTrade(j)]) ? TRADES[effTrade(j)] : C.ink;
+    if (CLIP) { g.save(); g.beginPath(); g.rect(xt, y, TW, rh); g.clip(); }
     if (!auto && r.s != null && r.d) bar(r, y, clr(ri));
-    else if (sp && folded() && r.lvl === M.parent) foldBars(ri).forEach(x => bar(x.c, y, clr(x.j), x.maxW));
+    else if (sp && FOLD && r.lvl === M.parent) foldBars(ri).forEach(x => bar(x.c, y, clr(x.j), x.maxW));
     else if (sp) {
       const bx = X(sp.a), bw = (sp.b - sp.a + M.inc) * p;
-      g.strokeStyle = C.ink3; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx, y + 22); g.lineTo(bx, y + 27); g.lineTo(bx + bw, y + 27); g.lineTo(bx + bw, y + 22); g.stroke();
+      g.strokeStyle = C.ink3; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx, y + 22 * R); g.lineTo(bx, y + 27 * R); g.lineTo(bx + bw, y + 27 * R); g.lineTo(bx + bw, y + 22 * R); g.stroke();
     }
+    if (CLIP) g.restore();
   });
   // 연결선
-  const rowY = {}; vis.forEach((ri, k) => { const r = state.rows[ri]; rowY[r.id] = yb + k * rh + 25; if (folded() && r.lvl === M.parent) foldBars(ri).forEach(x => { rowY[x.c.id] = yb + k * rh + 25; }); });
+  if (CLIP) { g.save(); g.beginPath(); g.rect(xt, yb, TW, bodyH); g.clip(); }
+  const rowY = {}; vis.forEach((ri, k) => { const r = state.rows[ri]; rowY[r.id] = yb + k * rh + 25 * R; if (FOLD && r.lvl === M.parent) foldBars(ri).forEach(x => { rowY[x.c.id] = yb + k * rh + 25 * R; }); });
   g.strokeStyle = '#1b5ec2'; g.lineWidth = 1.3; g.fillStyle = '#1b5ec2';
   state.rows.forEach(r => {
     const pr = r.after && byId(r.after); if (!pr || r.s == null) return;
@@ -3614,6 +3655,7 @@ function drawPng() {
       g.fillStyle = '#fff6bf'; g.fillRect(x, y, w, h); g.strokeStyle = '#d6bd4f'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w, h);
       g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; lines.forEach((t, q) => g.fillText(t, x + 5, y + 2 + 6.5 + q * 13));
     }); }
+  if (CLIP) g.restore();
   g.strokeStyle = C.ink; g.lineWidth = 1.5;
   g.strokeRect(x0, y0, L + TW, hh * 2 + hx + bodyH);
   g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0 + L + TW, yb); g.moveTo(xt, y0); g.lineTo(xt, yb + bodyH); g.stroke();
@@ -3623,6 +3665,141 @@ $('savePng').addEventListener('click', () => {
   if (!state.rows.length) { toast('저장할 작업이 없습니다.'); return; }
   const cv = drawPng();
   cv.toBlob(blob => { if (blob) download(blob, CL.dl ? `schedule${M.key === 'time' ? '_time' : ''}_${stamp()}.png` : `${baseName()}${M.key === 'time' ? '_시간' : ''}_${stamp()}.png`); else toast('그림을 만들지 못했습니다. 날짜 칸을 [좁게] 하고 다시 눌러 주세요.'); }, 'image/png');
+});
+
+/* ───────── A3 인쇄 (PDF) ─────────
+   장마다 같은 배율(글씨 크기가 장 수와 관계없이 같음). 기준 폭 1300px 을 A3 가로(여백 8mm)에 넣으면 작업명 약 10pt (줄이 많아 한 장에 맞추면 조금 작아짐).
+   가로 : 날짜 단위로 나눔 (자동 = 눈금이 너무 촘촘해지지 않는 가장 적은 장 수). 세로 : 줄이 많으면 한 장에 맞추거나(70% 까지) 나눔.
+   PDF 는 장마다 그림 한 장 (200dpi, 무손실 압축 — 안 되는 브라우저는 JPEG) */
+const A3 = { w: 420, h: 297, m: 8 }, PRT_W = 1300, PRT_DPI = 200;
+const PRT = { n: store.get('prtN', 'auto'), v: store.get('prtV', 'fit'), skip: store.get('prtSkip', true) !== false, fold: null, from: null, to: null };
+function prtUnit() { const T = M.key === 'time'; return { T, day: T ? 1440 : 1, cpd: T ? 1440 / slotMin() : 1, minDw: T ? (isShift() ? 18 : slotMin() === 60 ? 12 : 20) : 16 }; }
+function prtPlan() {
+  const u = prtUnit(), r = rangeWithMarks();
+  const fa = u.T ? dayOf(r.a) : r.a, fb = u.T ? dayOf(r.a + r.len - 1) : r.a + r.len - 1;
+  let a = PRT.from != null ? PRT.from : fa, b = PRT.to != null ? PRT.to : fb; if (b < a) { const t = a; a = b; b = t; }
+  const MAXD = u.T ? 62 : 731, cut = b - a + 1 > MAXD; if (cut) b = a + MAXD - 1;              // 기간이 너무 길면 자름 (시간 단위 62일 · 일 단위 2년)
+  const days = b - a + 1, fold = PRT.fold != null ? PRT.fold : folded(), vis = visRows(fold);
+  const RH = 26, L = u.T ? 470 : 404, ratio = (A3.h - 2 * A3.m) / (A3.w - 2 * A3.m), PH0 = PRT_W * ratio;
+  const head = 18 + 46 + 44 + (!u.T && ddayOf() != null ? 15 : 0) + lanesOf().length * 30 + 20, need = head + Math.max(1, vis.length) * RH;
+  let PW = PRT_W, per = Math.max(1, vis.length), tall = 1;
+  if (need > PH0) {
+    if (PRT.v === 'fit' && PH0 / need >= 0.7) PW = PRT_W * need / PH0;                       // 한 장에 맞춤 (글씨가 조금 작아짐)
+    else { per = Math.max(4, Math.floor((PH0 - head) / RH)); tall = Math.ceil(vis.length / per); per = Math.ceil(vis.length / tall); }
+  }
+  const avail = PW - L - 36;
+  let across = Math.min(24, PRT.n === 'auto' ? Math.max(1, Math.ceil(days * u.cpd * u.minDw / avail)) : Math.min(+PRT.n, days));
+  let dpp = Math.ceil(days / across);
+  if (!u.T && across > 1 && dpp >= 14) dpp = Math.ceil(dpp / 7) * 7;                        // 일 단위는 주 단위로 끊음
+  across = Math.ceil(days / dpp);
+  const dw = Math.min(u.T ? 80 : 48, avail / (dpp * u.cpd)); let pages = [];
+  for (let j = 0; j < tall; j++) for (let i = 0; i < across; i++) {                         // 왼쪽 → 오른쪽, 그다음 아래
+    const d0 = a + i * dpp, nd = Math.min(dpp, b - d0 + 1);
+    pages.push({ i, j, d0, d1: d0 + nd - 1, range: { a: u.T ? d0 * 1440 + dayOff() : d0, len: nd * u.day }, vis: vis.slice(j * per, (j + 1) * per) });
+  }
+  const all = pages.length;
+  if (PRT.skip && pages.length > 1) { const keep = pages.filter(prtHasWork); if (keep.length) pages = keep; }   // 바도 일정 표시도 없는 장은 뺌
+  return { u, a, b, fa, fb, days, dpp, across, tall, per, fold, dw, RH, PW, pages, all, cut, MAXD, tight: dw < u.minDw * 0.8 };
+}
+function prtHasWork(pg) {                                   // 이 장(기간 × 줄)에 그릴 것이 있는지
+  const A = pg.range.a, B = A + pg.range.len, over = (s, e) => s != null && e != null && s < B && e > A;
+  const rows = pg.vis.some(i => { const r = state.rows[i]; if (!isAuto(i)) return r.s != null && r.d ? over(r.s, r.s + r.d) : false; const sp = spanOf(i); return sp ? over(sp.a, sp.b + M.inc) : false; });
+  return rows || (pg.j === 0 && lanesOf().some(ln => ln.marks.some(m => over(m.s, (markHas(m) ? markEnd(m) : m.s) + (M.key === 'time' ? 1 : 1)))));
+}
+const prtMd = d => { const o = fromDay(d); return `${o.m}/${o.d}`; };
+function prtPage(pl, k, sc) {
+  const pg = pl.pages[k], n = pl.pages.length;
+  const lbl = [`${k + 1} / ${n} 장`, `${prtMd(pg.d0)}${pg.d1 > pg.d0 ? ' ~ ' + prtMd(pg.d1) : ''}` + (pl.tall > 1 ? ` · 줄 ${pg.j * pl.per + 1}~${pg.j * pl.per + pg.vis.length}` : '')];
+  return drawPng({ range: pg.range, vis: pg.vis, dw: pl.dw, rh: pl.RH, sc, fold: pl.fold, page: lbl });
+}
+const prtScale = (pl, hs) => Math.min((A3.w - 2 * A3.m) / pl.PW, (A3.h - 2 * A3.m) / Math.max.apply(null, hs.concat([1])));   // mm / px
+let prtPl = null, prtBusy = false;
+function prtDraw() {
+  const pl = prtPl = prtPlan(), n = pl.pages.length;
+  press($('prtN'), x => x.dataset.n === String(PRT.n)); press($('prtV'), x => x.dataset.v === PRT.v);
+  $('prtFrom').value = iso(pl.a); $('prtTo').value = iso(pl.b); $('prtFold').checked = pl.fold; $('prtSkip').checked = PRT.skip;
+  $('prtFoldLbl').textContent = pl.u.T ? '대분류까지만 (작업 줄 접기)' : '작업항목까지만 (세부작업 접기)';
+  $('prtWhat').textContent = `${baseName()} · ${pl.u.T ? '시간 단위' : '일 단위'}`;
+  const box = $('prtPrev'), PX = n > 4 ? 170 : 230, f = PX / A3.w, dpr = window.devicePixelRatio || 1, show = Math.min(n, 12);
+  const s0 = (A3.w - 2 * A3.m) / pl.PW, cvs = [];
+  for (let k = 0; k < show; k++) cvs.push(prtPage(pl, k, Math.max(.15, s0 * f * dpr)));
+  const s = pl.s = prtScale(pl, cvs.map(c => c.cssH)), mm = A3.m * f;
+  box.innerHTML = '';
+  cvs.forEach((c, k) => {
+    const pap = document.createElement('div'); pap.className = 'paper'; pap.style.width = PX + 'px'; pap.style.height = Math.round(PX * A3.h / A3.w) + 'px';
+    c.style.left = mm + 'px'; c.style.top = mm + 'px'; c.style.width = (c.cssW * s * f) + 'px'; c.style.height = (c.cssH * s * f) + 'px';
+    const no = document.createElement('span'); no.textContent = (k + 1) + '/' + n;
+    pap.appendChild(c); pap.appendChild(no); box.appendChild(pap);
+  });
+  if (n > show) { const p = document.createElement('p'); p.textContent = `… 모두 ${n}장`; box.appendChild(p); }
+  const pt = v => (v * s / 0.3528).toFixed(1);
+  $('prtInfo').innerHTML = `A3 가로 <b>${n}장</b>` + (pl.tall > 1 ? ` (가로 ${pl.across} × 세로 ${pl.tall})` : pl.across > 1 ? ` (가로로 ${pl.across}장 이어 붙임)` : '')
+    + (pl.all > n ? ` · 빈 장 ${pl.all - n}장 뺌` : '') + ` · 한 장에 ${pl.dpp}일 · 작업명 글씨 약 ${pt(12)}pt`
+    + `<small>${iso(pl.a)} ~ ${iso(pl.b)} (${pl.days}일)` + (pl.a !== pl.fa || pl.b !== pl.fb ? ` · 전체 ${iso(pl.fa)} ~ ${iso(pl.fb)} 중 일부` : '') + ` · ${pl.pages[0] ? visRows(pl.fold).length : 0}줄</small>`
+    + (pl.cut ? `<small class="warn">한 번에 ${pl.MAXD}일까지 인쇄합니다. 나머지는 기간을 바꿔 따로 받으세요.</small>` : '')
+    + (pl.tight ? `<small class="warn">눈금이 촘촘합니다. 가로 장 수를 늘리거나 [자동]을 고르세요.</small>` : '');
+}
+function openPrt() {
+  if (!state.rows.length) { toast('인쇄할 작업이 없습니다.'); return; }
+  PRT.from = PRT.to = null; PRT.fold = null;
+  if ($('prtDlg').showModal) $('prtDlg').showModal(); else $('prtDlg').setAttribute('open', '');
+  prtDraw();
+}
+const closePrt = () => { if ($('prtDlg').close) $('prtDlg').close(); else $('prtDlg').removeAttribute('open'); };
+$('prtBtn').addEventListener('click', openPrt);
+$('prtCancel').addEventListener('click', closePrt);
+$('prtN').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; PRT.n = b.dataset.n === 'auto' ? 'auto' : b.dataset.n; store.set('prtN', PRT.n); prtDraw(); });
+$('prtV').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; PRT.v = b.dataset.v; store.set('prtV', PRT.v); prtDraw(); });
+$('prtFrom').addEventListener('change', () => { const d = parseIso($('prtFrom').value); if (d != null) { PRT.from = d; if (PRT.to == null) PRT.to = prtPl.b; } prtDraw(); });
+$('prtTo').addEventListener('change', () => { const d = parseIso($('prtTo').value); if (d != null) { PRT.to = d; if (PRT.from == null) PRT.from = prtPl.a; } prtDraw(); });
+$('prtAll').addEventListener('click', () => { PRT.from = PRT.to = null; prtDraw(); });
+$('prtFold').addEventListener('change', () => { PRT.fold = $('prtFold').checked; prtDraw(); });
+$('prtSkip').addEventListener('change', () => { PRT.skip = $('prtSkip').checked; store.set('prtSkip', PRT.skip); prtDraw(); });
+async function pdfImage(c) {                                // 캔버스 → PDF 그림 (무손실 압축, 안 되면 JPEG)
+  if (typeof CompressionStream === 'function') {
+    try {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, rgb = new Uint8Array(c.width * c.height * 3);
+      for (let i = 0, j = 0; i < d.length; i += 4) { rgb[j++] = d[i]; rgb[j++] = d[i + 1]; rgb[j++] = d[i + 2]; }
+      const z = new Uint8Array(await new Response(new Blob([rgb]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+      return { f: 'FlateDecode', b: z };
+    } catch (e) { /* 아래 JPEG */ }
+  }
+  const bl = await new Promise(r => c.toBlob(r, 'image/jpeg', .93));
+  return { f: 'DCTDecode', b: new Uint8Array(await bl.arrayBuffer()) };
+}
+async function makePdf(n, render, s) {                     // render(k) → 그 장의 캔버스, s = mm / px
+  const te = new TextEncoder(), parts = [], offs = []; let pos = 0;
+  const put = x => { const b = typeof x === 'string' ? te.encode(x) : x; parts.push(b); pos += b.length; };
+  const obj = (id, body) => { offs[id] = pos; put(`${id} 0 obj\n`); body(); put('\nendobj\n'); };
+  const PT = 72 / 25.4, f2 = v => v.toFixed(2), PW = A3.w * PT, PH = A3.h * PT;
+  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put(`<< /Type /Pages /Count ${n} /Kids [${Array.from({ length: n }, (x, k) => `${3 + 3 * k} 0 R`).join(' ')}] >>`));
+  for (let k = 0; k < n; k++) {
+    const c = render(k), im = await pdfImage(c), w = c.cssW * s * PT, h = c.cssH * s * PT, x = A3.m * PT, y = PH - A3.m * PT - h;
+    const cs = `q ${f2(w)} 0 0 ${f2(h)} ${f2(x)} ${f2(y)} cm /Im0 Do Q`;
+    obj(3 + 3 * k, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f2(PW)} ${f2(PH)}] /Resources << /XObject << /Im0 ${5 + 3 * k} 0 R >> >> /Contents ${4 + 3 * k} 0 R >>`));
+    obj(4 + 3 * k, () => put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(5 + 3 * k, () => { put(`<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /${im.f} /Length ${im.b.length} >>\nstream\n`); put(im.b); put('\nendstream'); });
+    c.width = c.height = 1;                                    // 메모리 비움
+  }
+  const N = 3 + 3 * n, xref = pos;
+  put(`xref\n0 ${N}\n0000000000 65535 f \n` + offs.slice(1, N).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${N} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+$('prtForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (prtBusy || !prtPl) return;
+  const pl = prtPl, n = pl.pages.length, sc = pl.s * PRT_DPI / 25.4;
+  prtBusy = true; $('prtGo').disabled = true; const was = $('prtGo').textContent; $('prtGo').textContent = 'PDF 만드는 중…';
+  try {
+    await new Promise(r => setTimeout(r, 30));
+    const blob = await makePdf(n, k => prtPage(pl, k, sc), pl.s);
+    download(blob, CL.dl ? `schedule${pl.u.T ? '_time' : ''}_A3_${n}p_${stamp()}.pdf` : `${baseName()}${pl.u.T ? '_시간' : ''}_A3_${n}장_${stamp()}.pdf`, `A3 가로 ${n}장`);
+    closePrt();
+  } catch (e) { toast('PDF 를 만들지 못했습니다. 가로 장 수를 줄이거나 기간을 줄여 다시 눌러 주세요.'); }
+  prtBusy = false; $('prtGo').disabled = false; $('prtGo').textContent = was;
 });
 
 /* ───────── claude.ai 게시본에서만 : 클라우드 저장 이력 · 내려받기 · 받아쓰기 ─────────
