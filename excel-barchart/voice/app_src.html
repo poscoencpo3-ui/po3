@@ -509,7 +509,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
     </div>
     <button class="ghost" type="button" id="talkBtn" aria-expanded="false" aria-controls="sayPanel" title="말하지 않고 적어서 넣을 때">입력 칸</button>
     <button class="ghost" type="button" id="xlsmBtn" hidden>엑셀 양식 받기</button>
-    <span class="ver">v1.13</span>
+    <span class="ver">v1.14</span>
   </header>
 
   <section class="say" id="sayPanel" aria-label="말하기" hidden>
@@ -1395,7 +1395,7 @@ const TIMEM = {
   phEdit: '이 줄을 고칠 말 · 예) 2시간 뒤로 / 14시부터 6시간 / 야간 / 작업시간 8시간 / 이름 랜스 교체 / 삭제',
   phField: { name: '새 작업내용', start: '새 시작 · 예) 12월 3일 8시, 14시 30분', dur: '새 작업시간 · 예) 6시간, 1시간 반, 주간, 야간, 철야' },
   editHint: '2시간 뒤로 · 14시부터 6시간 · 주간/야간/철야 · 작업시간 8시간 · 이름 ○○ · 삭제',
-  steps: ['엑셀 바차트 파일(v0.8 이상)의 [시간입력] 시트를 엽니다', '구분 칸의 첫 줄 A15(또는 비어 있는 줄)를 누릅니다', '종료가 자동으로 채워집니다', '예전 줄이 남아 있으면 지우고, 인원·장비 수를 넣은 뒤 [시간공정표 생성]'],
+  steps: ['엑셀 바차트 파일(v0.8.1 이상, 매크로 사용)의 [시간입력] 시트를 엽니다', '구분 칸의 첫 줄 A15(또는 비어 있는 줄)를 누르고 Ctrl+V (A1에 붙이면 설정 · 머리글이 덮여 오류가 납니다)', '종료가 자동으로 채워집니다', '예전 줄이 남아 있으면 지우고, 인원·장비 수를 넣은 뒤 [시간공정표 생성]'],
   auto: r => r.lvl === 'cat',
   ppu: () => state.dw / slotMin(), snap: () => (state.slot === '1' ? 30 : 60), defDur: 60,
   fmt: v => mdhm(v), fmtW: v => mdhm(v),
@@ -3354,6 +3354,181 @@ function chartSheet(S, opt) {
   const drawing = '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' + shapes.join('') + '</xdr:wsDr>';
   return { xml, drawing, area: `$A$1:$${colName(lastCol)}$${lastRow}`, titles: (opt.tile ? '' : `'공정표'!$A:$D,`) + `'공정표'!$${hFirst}:$${tLast}`, pages: { wide: cbrk.length + 1, tall: rbrk.length + 1 }, shapes: shapes.length, days: nd, lastRow };
 }
+/* [시간공정표] : 시간 단위 탭의 바차트를 엑셀 시트로 (매크로 없이 보고 · 인쇄)
+   칸 = 시간 칸(1시간 · 3시간) 또는 주간 · 야간 · 철야. 바는 선 도형(분 단위 위치), 양 끝 원. A3 가로 95%, 날짜 단위로 장을 나누고 A~D 열 · 머리글은 장마다 반복 */
+function timeSheet(S, opt) {
+  const rows = state.rows;                                  // state.tab === 'time' 일 때 부름
+  if (!rows.some((r, i) => !isAuto(i) && r.s != null && r.d)) return null;
+  const RG = rangeWithMarks(), nDays = Math.max(1, Math.round(RG.len / 1440)), SH = isShift(), unit = slotMin();
+  const pxS = unit === 60 ? 15 : 26, dayW = SH ? 210 : pxS * (1440 / unit);
+  const slots = [];
+  for (let k = 0; k < nDays; k++) {
+    const d0 = RG.a + k * 1440;
+    if (SH) SHIFTS.forEach((x, j) => slots.push({ a: d0 + x.a - 480, len: x.d, w: Math.round(x.d * dayW / 1440), k, first: j === 0, lbl: x.k, night: x.k === '철야' }));
+    else for (let j = 0; j < 1440 / unit; j++) { const m = d0 + j * unit, h = Math.floor((m % 1440) / 60); slots.push({ a: m, len: unit, w: pxS, k, first: j === 0, lbl: pad(h), night: h >= 18 || h < 6 }); }
+  }
+  const nS = slots.length, C0 = 5, lastCol = C0 + nS - 1, END = RG.a + nDays * 1440;
+  const slotK = m => { let lo = 0, hi = nS - 1; if (m <= slots[0].a) return 0; while (lo < hi) { const md2 = (lo + hi + 1) >> 1; if (slots[md2].a <= m) lo = md2; else hi = md2 - 1; } return lo; };
+  const PX = { A: 229, B: 78, C: 78, D: 40 }, EMU = 9525, RAD = 50800, H_UP = 209550;
+  const pos = m => { m = Math.max(RG.a, Math.min(END, m)); const k = slotK(m), sl = slots[k]; return { col: C0 + k - 1, off: Math.round(Math.min(sl.w, (m - sl.a) / sl.len * sl.w) * EMU) }; };   // xdr 열(0부터) · EMU
+  const back = (p, dE) => { let col = p.col, off = p.off - dE; while (off < 0 && col > C0 - 1) { col--; off += slots[col - C0 + 1].w * EMU; } return { col, off: Math.max(0, off) }; };
+  const K = '000000', GRID = 'BFBFBF', DARK = '808080', HL = 'BDD7EE', NIGHT = 'F2F2F2', NIGHT_H = 'D9D9D9', SAT = '0070C0', SUN = 'FF0000', CRITFILL = 'F8CECC';
+  const med = ['medium', K], thin = ['thin', GRID], dot = ['dotted', GRID];
+  const txtW = t => Math.ceil(Array.from(String(t)).reduce((w, c) => w + (c.charCodeAt(0) > 0x2E7F ? 10.9 : 6), 0));
+  const sx = (k, x) => {                                    // 시간 칸 서식 : 날이 바뀌는 칸은 왼쪽 진한 선, 밤 칸은 옅은 회색
+    const sl = slots[k], o = { sz: (x && x.sz) || 9 };
+    if (x && x.b) o.b = 1; if (x && x.color) o.color = x.color;
+    const f = (x && x.fill) || (x && x.noNight ? null : (sl.night ? NIGHT : null)); if (f) o.fill = f;
+    o.l = k === 0 ? med : sl.first ? ['thin', DARK] : dot; if (k === nS - 1) o.r = med;
+    if (x && x.t) o.t = x.t; if (x && x.bo) o.bo = x.bo; if (x && x.h) o.h = x.h;
+    o.v = (x && x.v) || 'bottom'; if (x && x.indent) o.indent = x.indent; if (x && x.shrink) o.shrink = 1;
+    return S.xf(o);
+  };
+  const cell = (c, n, v, st, num) => (v == null || v === '') ? `<c r="${colName(c)}${n}" s="${st}"/>`
+    : num ? `<c r="${colName(c)}${n}" s="${st}"><v>${v}</v></c>`
+    : `<c r="${colName(c)}${n}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+  const rowsX = [], merges = [], shapes = [], rbrk = [];
+  const addRow = (n, cells, ht, extra) => rowsX.push(`<row r="${n}" ht="${ht}" customHeight="1"${extra || ''}>${cells.sort((p, q) => p[0] - q[0]).map(x => x[1]).join('')}</row>`);
+  const merge = (c1, r1, c2, r2) => merges.push(`<mergeCell ref="${colName(c1)}${r1}:${colName(c2)}${r2}"/>`);
+  const clr = j => (state.barMode === 'trade' && TRADES[effTrade(j)]) ? TRADES[effTrade(j)].slice(1).toUpperCase() : K;
+  const crit = critIds(rows);
+  const ser = m => (m / 1440 + 25569 + 6e-9).toFixed(8), DT = 'm\\/d\\ hh:mm';
+  let a = null, b = null; rows.forEach((r, i) => { if (!isAuto(i) && r.s != null && r.d) { a = a == null ? r.s : Math.min(a, r.s); b = b == null ? r.s + r.d : Math.max(b, r.s + r.d); } });
+  const dpp = Math.max(1, Math.floor(1100 / dayW));          // 한 장에 들어가는 날 수 (A3 가로 95%)
+  // 1~2행 : 제목, 기간 · 공종 색
+  const title = /공정표\s*$/.test(opt.title) ? opt.title : opt.title + ' 시간 공정표';
+  addRow(1, [[1, cell(1, 1, title, S.xf({ sz: 16, b: 1 }))]], 28.5);
+  const infoT = `${opt.rev ? opt.rev + (opt.why ? ' (' + opt.why + ')' : '') + '    ' : ''}기간 : ${mdhm(a)} ~ ${mdhm(b)} (${numTxt((b - a) / 60)}시간)    시간 칸 : ${SH ? '주간 08~17 · 야간 17~22 · 철야 22~08' : unit / 60 + '시간'}    작성 : ${iso(todayDay)}`;
+  const info = [[1, cell(1, 2, infoT, S.xf({ sz: 9, color: DARK }))]];
+  if (state.barMode === 'trade') {                          // 공종 색 : 안내 글 바로 뒤, 첫 장 안에
+    let c = C0, x0 = PX.A + PX.B + PX.C + PX.D; const need = txtW(infoT) * 0.85 + 24, kp = slots.findIndex(x => x.k === dpp), pg1 = kp < 0 ? lastCol : C0 + kp - 1;
+    while (c < lastCol && x0 < need) x0 += slots[c++ - C0].w;
+    usedTrades().forEach(x => {
+      if (c + 1 > pg1) return;
+      info.push([c, cell(c, 2, '', S.xf({ sz: 9, fill: x.t ? TRADES[x.t].slice(1).toUpperCase() : K }))]);
+      info.push([c + 1, cell(c + 1, 2, x.t || '공종 없음', S.xf({ sz: 9, h: 'left', indent: 1 }))]);
+      c += SH ? 2 : Math.max(3, Math.ceil(70 / pxS));
+    });
+  }
+  addRow(2, info, 15.75);
+  // 장 나누기 : 날짜 단위
+  const cbrk = [];
+  for (let k = dpp; k < nDays; k += dpp) cbrk.push(C0 - 1 + slots.findIndex(x => x.k === k));
+  // 머리글 : 날짜 · 시각
+  const hD = 3, hH = 4, LH = ['작업내용', '시작', '종료', '시간(h)'];
+  const rd = [], rh = [];
+  LH.forEach((t, k) => {
+    rd.push([k + 1, cell(k + 1, hD, t, S.xf({ sz: 10, b: 1, fill: HL, l: k === 0 ? med : thin, t: med, h: 'center', v: 'center' }))]);
+    rh.push([k + 1, cell(k + 1, hH, '', S.xf({ sz: 10, b: 1, fill: HL, l: k === 0 ? med : thin, bo: med }))]);
+    merge(k + 1, hD, k + 1, hH);
+  });
+  for (let d = 0; d < nDays; d++) {
+    const k0 = slots.findIndex(x => x.k === d), k1 = k0 + (SH ? 3 : 1440 / unit) - 1, o = fromDay(dayOf(slots[k0].a));
+    for (let k = k0; k <= k1; k++) rd.push([C0 + k, cell(C0 + k, hD, k === k0 ? `${o.m}/${o.d} (${WD[o.w]})` : '', sx(k, { sz: 10, b: 1, fill: HL, color: o.w === 6 ? SAT : o.w === 0 ? SUN : null, t: med, bo: thin, h: 'center', v: 'center', noNight: 1 }))]);
+    if (k1 > k0) merge(C0 + k0, hD, C0 + k1, hD);
+  }
+  slots.forEach((sl, k) => rh.push([C0 + k, cell(C0 + k, hH, sl.lbl, sx(k, { sz: 8, fill: sl.night ? NIGHT_H : HL, bo: med, h: 'center', v: 'center', shrink: 1 }))]));
+  addRow(hD, rd, 18); addRow(hH, rh, 14.25);
+  let n = hH + 1, tLast = hH, lanesH = 0;
+  // 일정 · 메모 줄
+  const lanes = lanesOf('time');
+  lanes.forEach((ln, li) => {
+    const color = LCLR[li % LCLR.length].slice(1).toUpperCase(), last = li === lanes.length - 1, bot = last ? med : thin;
+    const tint = color.match(/../g).map(h => Math.round(255 - (255 - parseInt(h, 16)) * 0.22).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const tx = {}, band = {};
+    ln.marks.slice().sort((p, q) => p.s - q.s).forEach(m => {
+      if (m.s >= END || markEnd(m, 'time') < RG.a) return;
+      const k = slotK(m.s), span = markHas(m, 'time');
+      tx[k] = (tx[k] ? tx[k] + ' / ' : '◆ ') + m.text + (span ? ` (${mdhm(m.s)}~${hm(markEnd(m, 'time'))})` : ` ${hm(m.s)}`);
+      if (span) for (let q = k; q <= slotK(markEnd(m, 'time') - 1); q++) band[q] = 1;
+    });
+    const cs = [];
+    for (let c = 1; c <= 4; c++) { const o = { sz: 9, b: 1, fill: 'F2F2F2', h: 'left', v: 'center', indent: 1, bo: bot }; if (c === 1) o.l = med; cs.push([c, cell(c, n, c === 1 ? ln.name : '', S.xf(o))]); }
+    slots.forEach((sl, k) => cs.push([C0 + k, cell(C0 + k, n, tx[k] || '', sx(k, { sz: 8, b: 1, color, bo: bot, h: tx[k] ? 'left' : null, v: 'center', fill: band[k] ? tint : null }))]));
+    merge(1, n, 4, n); addRow(n, cs, 15.75); lanesH += 15.75; tLast = n; n++;
+  });
+  // 본문
+  const PAGE_H = 790, headH = 18 + 14.25 + lanesH;
+  let cap = PAGE_H - 44.25 - headH, acc = 0;
+  const rowN = {};
+  rows.forEach((r, i) => {
+    const auto = isAuto(i), sp = auto ? spanOf(i) : null, isLast = i === rows.length - 1;
+    const s0 = auto ? (sp ? sp.a : null) : (r.s != null && r.d ? r.s : null), e0 = auto ? (sp ? sp.b : null) : (r.s != null && r.d ? r.s + r.d : null);
+    const two = r.lvl !== 'cat', h = two ? 29.25 : 20.25;
+    if (acc + h > cap) { rbrk.push(n - 1); acc = 0; cap = PAGE_H - headH; } acc += h;
+    rowN[r.id] = { n, two };
+    const extra = two && r.lvl === M.leaf && rows.some((q, j) => j < i && q.lvl === 'cat') ? ' outlineLevel="1"' : '';
+    const left = (rn, first, bottom) => {
+      const base = { sz: r.lvl === 'cat' ? 10 : 9.5 }; if (r.lvl === 'cat') base.b = 1;
+      const mk = (k, more) => { const o = Object.assign({}, base, { l: k === 0 ? med : thin, fill: r.lvl === 'cat' ? 'DDEBF7' : null }); if (first) o.t = thin; if (bottom) o.bo = med; if (!o.fill) delete o.fill; return S.xf(Object.assign(o, more)); };
+      const lbl = (r.lvl === 'cat' ? '○ ' : '- ') + r.name;
+      return [
+        [1, cell(1, rn, first ? lbl : '', mk(0, { h: 'left', wrap: 1, indent: r.lvl === 'cat' ? 0 : 1 }))],
+        [2, cell(2, rn, first && s0 != null ? ser(s0) : '', mk(1, { h: 'center', nf: DT, color: auto ? DARK : null }), true)],
+        [3, cell(3, rn, first && e0 != null ? ser(e0) : '', mk(2, { h: 'center', nf: DT, color: auto ? DARK : null }), true)],
+        [4, cell(4, rn, first && s0 != null ? numTxt((e0 - s0) / 60) : '', mk(3, { h: 'center', color: auto ? DARK : null }), true)]
+      ];
+    };
+    if (!two) {
+      const cs = left(n, true, isLast);
+      slots.forEach((sl, k) => cs.push([C0 + k, cell(C0 + k, n, '', sx(k, { t: dot, bo: isLast ? med : null, fill: 'DDEBF7' }))]));
+      addRow(n, cs, 20.25, extra); n++; return;
+    }
+    const up = left(n, true, false), dn = left(n + 1, false, isLast);
+    for (let c = 1; c <= 4; c++) merge(c, n, c, n + 1);
+    const has = !auto && r.s != null && r.d && r.s < END && r.s + r.d > RG.a, cr = has && crit.has(r.id);
+    const k1 = has ? slotK(r.s) : -1, k2 = has ? slotK(r.s + r.d - 1) : -1;
+    slots.forEach((sl, k) => {
+      const shade = cr && k >= k1 && k <= k2 ? CRITFILL : null;
+      up.push([C0 + k, cell(C0 + k, n, k === k1 ? r.name : '', sx(k, { t: dot, fill: shade, h: k === k1 ? 'left' : null }))]);
+      dn.push([C0 + k, cell(C0 + k, n + 1, k === k1 && r.low ? r.low : '', sx(k, { sz: 8, color: DARK, v: 'top', h: k === k1 ? 'left' : null, bo: isLast ? med : null, fill: shade }))]);
+    });
+    if (has) {                                              // 바 : 선 + 양 끝 원 (분 단위 자리)
+      const c = clr(i), p1 = pos(r.s), p2 = pos(r.s + r.d), id = shapes.length + 2;
+      shapes.push(`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${p1.col}</xdr:col><xdr:colOff>${p1.off}</xdr:colOff><xdr:row>${n - 1}</xdr:row><xdr:rowOff>${H_UP}</xdr:rowOff></xdr:from>`
+        + `<xdr:to><xdr:col>${p2.col}</xdr:col><xdr:colOff>${p2.off}</xdr:colOff><xdr:row>${n - 1}</xdr:row><xdr:rowOff>${H_UP}</xdr:rowOff></xdr:to>`
+        + `<xdr:cxnSp macro=""><xdr:nvCxnSpPr><xdr:cNvPr id="${id}" name="B${id}"/><xdr:cNvCxnSpPr/></xdr:nvCxnSpPr><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom>`
+        + `<a:ln w="25400"><a:solidFill><a:srgbClr val="${c}"/></a:solidFill></a:ln></xdr:spPr></xdr:cxnSp><xdr:clientData/></xdr:twoCellAnchor>`);
+      [p1, p2].forEach(p => {
+        const q = back(p, RAD), id2 = shapes.length + 2;
+        shapes.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${q.col}</xdr:col><xdr:colOff>${q.off}</xdr:colOff><xdr:row>${n - 1}</xdr:row><xdr:rowOff>${H_UP - RAD}</xdr:rowOff></xdr:from><xdr:ext cx="${RAD * 2}" cy="${RAD * 2}"/>`
+          + `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${id2}" name="O${id2}"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${RAD * 2}" cy="${RAD * 2}"/></a:xfrm><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>`
+          + `<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="15875"><a:solidFill><a:srgbClr val="${c}"/></a:solidFill></a:ln></xdr:spPr></xdr:sp><xdr:clientData/></xdr:oneCellAnchor>`);
+      });
+    }
+    addRow(n, up, 16.5, extra); addRow(n + 1, dn, 12.75, extra); n += 2;
+  });
+  const lastRow = n - 1;
+  // 차트 메모
+  notesOf('time').forEach(nt => {
+    const at = rowN[nt.rid]; if (!at || nt.s < RG.a || nt.s >= END) return;
+    const lines = noteLines(nt), wpx = Math.max.apply(null, lines.map(txtW)) + 10, hpx = lines.length * 13 + 3, p = pos(nt.s);
+    let row = at.n - 1, ro = Math.round(Math.max(0, Math.min((nt.dy || 0) / 44, .9)) * (at.two ? 39 : 27)) * EMU;
+    if (at.two && ro >= H_UP) { row++; ro -= H_UP; }
+    const id = shapes.length + 2;
+    shapes.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${p.col}</xdr:col><xdr:colOff>${p.off}</xdr:colOff><xdr:row>${row}</xdr:row><xdr:rowOff>${ro}</xdr:rowOff></xdr:from><xdr:ext cx="${wpx * EMU}" cy="${hpx * EMU}"/>`
+      + `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${id}" name="M${id}"/><xdr:cNvSpPr txBox="1"/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${wpx * EMU}" cy="${hpx * EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`
+      + `<a:solidFill><a:srgbClr val="FFF6BF"/></a:solidFill><a:ln w="6350"><a:solidFill><a:srgbClr val="D6BD4F"/></a:solidFill></a:ln></xdr:spPr>`
+      + `<xdr:txBody><a:bodyPr vertOverflow="overflow" horzOverflow="overflow" wrap="none" lIns="36000" tIns="0" rIns="36000" bIns="0" rtlCol="0" anchor="ctr"/><a:lstStyle/>`
+      + lines.map(t => `<a:p><a:r><a:rPr lang="ko-KR" altLang="en-US" sz="800"/><a:t>${xesc(t)}</a:t></a:r></a:p>`).join('') + `</xdr:txBody></xdr:sp><xdr:clientData/></xdr:oneCellAnchor>`);
+  });
+  const cols = [['A', 1], ['B', 2], ['C', 3], ['D', 4]].map(x => `<col min="${x[1]}" max="${x[1]}" width="${(PX[x[0]] / 7).toFixed(4)}" customWidth="1"/>`).join('')
+    + (SH ? slots.map((sl, k) => `<col min="${C0 + k}" max="${C0 + k}" width="${(sl.w / 7).toFixed(4)}" customWidth="1"/>`).join('') : `<col min="${C0}" max="${lastCol}" width="${(pxS / 7).toFixed(4)}" customWidth="1"/>`);
+  const foot = xesc(`&L&8 ${title.replace(/&/g, '&&')}&C&8 &P / &N&R&8 ${iso(todayDay)} 작성`);
+  const NSM = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RN = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const xml = `<worksheet xmlns="${NSM}" xmlns:r="${RN}"><sheetPr><outlinePr summaryBelow="0"/></sheetPr>`
+    + `<sheetViews><sheetView showGridLines="0"${opt.selected ? ' tabSelected="1"' : ''} workbookViewId="0"><pane xSplit="4" ySplit="${tLast}" topLeftCell="E${tLast + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`
+    + `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="1"/><cols>${cols}</cols><sheetData>${rowsX.join('')}</sheetData>`
+    + `<mergeCells count="${merges.length}">${merges.join('')}</mergeCells>`
+    + '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.5" header="0.2" footer="0.25"/>'
+    + '<pageSetup paperSize="8" scale="95" orientation="landscape" pageOrder="overThenDown"/>'
+    + `<headerFooter><oddFooter>${foot}</oddFooter></headerFooter>`
+    + (rbrk.length ? `<rowBreaks count="${rbrk.length}" manualBreakCount="${rbrk.length}">${rbrk.map(v => `<brk id="${v}" max="16383" man="1"/>`).join('')}</rowBreaks>` : '')
+    + (cbrk.length ? `<colBreaks count="${cbrk.length}" manualBreakCount="${cbrk.length}">${cbrk.map(v => `<brk id="${v}" max="1048575" man="1"/>`).join('')}</colBreaks>` : '')
+    + '<drawing r:id="rId1"/></worksheet>';
+  const drawing = '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' + shapes.join('') + '</xdr:wsDr>';
+  return { xml, drawing, area: `$A$1:$${colName(lastCol)}$${lastRow}`, titles: `'시간공정표'!$A:$D,'시간공정표'!$${hD}:$${tLast}`, pages: { wide: cbrk.length + 1, tall: rbrk.length + 1 }, shapes: shapes.length, days: nDays, lastRow, dpp };
+}
 async function buildXlsx(opt) {
   opt = Object.assign({ title: baseName(), tile: $('printMode').value !== 'repeat', dday: parseIso($('dday').value), fold: state.fold.day, critOnly: state.critOnly, rev: revLabel(), why: baseMemo() }, opt || {});
   const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -3379,11 +3554,12 @@ async function buildXlsx(opt) {
   });
   // 시간 단위
   state.tab = 'time'; M = TIMEM;
+  const tchart = timeSheet(S, Object.assign({}, opt, { selected: cur === 'time' || !chart }));
   let timeX = `<row r="1">${str('A1', title, stTitle)}</row>` + hdr(14, ['구분', '공종', '작업내용 (선 위)', '하단표기', '시작일', '시작시각', '작업시간(h)', '일수(일)', '종료']);
   state.rows.forEach((r, i) => {
     const n = 15 + i, auto = isAuto(i);
     let c = str('A' + n, TIMEM.LV[r.lvl]) + str('B' + n, r.trade) + str('C' + n, r.name) + str('D' + n, r.low || '');
-    if (!auto && r.s != null && r.d) c += num('E' + n, dayOf(r.s) + 25569, stDate) + num('F' + n, ((r.s % 1440) / 1440).toFixed(8), stHm) + num('G' + n, numTxt(r.d / 60)) + num('I' + n, ((r.s + r.d) / 1440 + 25569).toFixed(8), stMdhm);
+    if (!auto && r.s != null && r.d) c += num('E' + n, dayOf(r.s) + 25569, stDate) + num('F' + n, ((r.s % 1440) / 1440 + 6e-9).toFixed(8), stHm) + num('G' + n, numTxt(r.d / 60)) + num('I' + n, ((r.s + r.d) / 1440 + 25569 + 6e-9).toFixed(8), stMdhm);
     c += linkCell(r, n, 15);
     timeX += `<row r="${n}">${c}</row>`;
   });
@@ -3396,7 +3572,7 @@ async function buildXlsx(opt) {
     if (!ms.length) { memoX += `<row r="${mr}">${str('A' + mr, tab)}${str('B' + mr, ln.name)}</row>`; mr++; }
     ms.forEach(m => {
       const day = k === 'day' ? m.s : dayOf(m.s);
-      memoX += `<row r="${mr}">${str('A' + mr, tab)}${str('B' + mr, ln.name)}${num('C' + mr, day + 25569, stDate)}${k === 'time' ? num('D' + mr, ((m.s % 1440) / 1440).toFixed(8), stHm) : ''}${str('E' + mr, m.text)}${markHas(m, k) ? num('F' + mr, k === 'day' ? m.d : numTxt(m.d / 60)) : ''}</row>`; mr++;
+      memoX += `<row r="${mr}">${str('A' + mr, tab)}${str('B' + mr, ln.name)}${num('C' + mr, day + 25569, stDate)}${k === 'time' ? num('D' + mr, ((m.s % 1440) / 1440 + 6e-9).toFixed(8), stHm) : ''}${str('E' + mr, m.text)}${markHas(m, k) ? num('F' + mr, k === 'day' ? m.d : numTxt(m.d / 60)) : ''}</row>`; mr++;
     });
   }));
   // REV 이력 : 이 공정의 저장본 목록 (클라우드에 저장한 것이 있을 때)
@@ -3411,7 +3587,9 @@ async function buildXlsx(opt) {
   const cols = w => '<cols>' + w.map((v, i) => `<col min="${i + 1}" max="${i + 1}" width="${v}" customWidth="1"/>`).join('') + '</cols>';
   // 시트 : (공정표) · 작업입력 · 시간입력
   const sheets = [];
-  if (chart) sheets.push({ name: '공정표', xml: chart.xml });
+  if (chart) sheets.push({ name: '공정표', xml: cur === 'time' && tchart ? chart.xml.replace(' tabSelected="1"', '') : chart.xml, ch: chart });
+  if (tchart) sheets.push({ name: '시간공정표', xml: tchart.xml, ch: tchart });
+  const actIdx = cur === 'time' && tchart ? sheets.length - 1 : 0;
   sheets.push({ name: '작업입력', xml: `<worksheet xmlns="${NSM}">${cols([10, 8, 34, 12, 12, 6, 12, 12])}<sheetData>${dayX}</sheetData></worksheet>` });
   sheets.push({ name: '시간입력', xml: `<worksheet xmlns="${NSM}">${cols([10, 8, 34, 12, 12, 9, 11, 8, 13])}<sheetData>${timeX}</sheetData></worksheet>` });
   if (revs.length) sheets.push({ name: 'REV이력', xml: `<worksheet xmlns="${NSM}">${cols([8, 18, 70, 8, 26])}<sheetData>${revX}</sheetData></worksheet>` });
@@ -3429,22 +3607,25 @@ async function buildXlsx(opt) {
     { name: '[Content_Types].xml', text: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
       + sheets.map((x, k) => `<Override PartName="/xl/worksheets/sheet${k + 1}.xml" ContentType="${WS}"/>`).join('')
       + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-      + (chart ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '') + '</Types>' },
+      + sheets.filter(x => x.ch).map((x, j) => `<Override PartName="/xl/drawings/drawing${j + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('') + '</Types>' },
     { name: '_rels/.rels', text: H + `<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${RN}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
-    { name: 'xl/workbook.xml', text: H + `<workbook xmlns="${NSM}" xmlns:r="${RN}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>`
+    { name: 'xl/workbook.xml', text: H + `<workbook xmlns="${NSM}" xmlns:r="${RN}"><bookViews><workbookView activeTab="${actIdx}"/></bookViews><sheets>`
       + sheets.map((x, k) => `<sheet name="${x.name}" sheetId="${k + 1}" r:id="rId${k + 1}"/>`).join('') + '</sheets>'
-      + (chart ? `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">'공정표'!${chart.area}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">${chart.titles}</definedName></definedNames>` : '') + '</workbook>' },
+      + (sheets.some(x => x.ch) ? '<definedNames>' + sheets.map((x, k) => x.ch ? `<definedName name="_xlnm.Print_Area" localSheetId="${k}">'${x.name}'!${x.ch.area}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="${k}">${x.ch.titles}</definedName>` : '').join('') + '</definedNames>' : '') + '</workbook>' },
     { name: 'xl/_rels/workbook.xml.rels', text: H + `<Relationships xmlns="${PR}">` + sheets.map((x, k) => `<Relationship Id="rId${k + 1}" Type="${RN}/worksheet" Target="worksheets/sheet${k + 1}.xml"/>`).join('')
       + `<Relationship Id="rId${sheets.length + 1}" Type="${RN}/styles" Target="styles.xml"/></Relationships>` },
     { name: 'xl/styles.xml', text: H + S.xml(NSM) }
   ];
   sheets.forEach((x, k) => files.push({ name: `xl/worksheets/sheet${k + 1}.xml`, text: H + x.xml }));
-  if (chart) {
-    files.push({ name: 'xl/worksheets/_rels/sheet1.xml.rels', text: H + `<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${RN}/drawing" Target="../drawings/drawing1.xml"/></Relationships>` });
-    files.push({ name: 'xl/drawings/drawing1.xml', text: H + chart.drawing });
-  }
+  let dn = 0;
+  sheets.forEach((x, k) => {
+    if (!x.ch) return; dn++;
+    files.push({ name: `xl/worksheets/_rels/sheet${k + 1}.xml.rels`, text: H + `<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${RN}/drawing" Target="../drawings/drawing${dn}.xml"/></Relationships>` });
+    files.push({ name: `xl/drawings/drawing${dn}.xml`, text: H + x.ch.drawing });
+  });
   const blob = await zipFiles(files);
   blob.chart = chart ? { pages: chart.pages, shapes: chart.shapes, days: chart.days, lastRow: chart.lastRow } : null;
+  blob.tchart = tchart ? { pages: tchart.pages, shapes: tchart.shapes, days: tchart.days, lastRow: tchart.lastRow, dpp: tchart.dpp } : null;
   return blob;
 }
 $('saveFile').addEventListener('click', () => {
